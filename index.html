@@ -12,9 +12,9 @@
         <!-- Main menu -->
         <section id="menu-screen" class="screen active">
             <div class="menu-box">
-                <p class="subtitle">A TECHNICAL-VOCATIONAL LEARNING PLATFORM</p>
+                <p class="subtitle">A 3D TECHNICAL-VOCATIONAL LEARNING PLATFORM</p>
                 <h1>V.O.L.T.S.</h1>
-                <p class="description">Search real workshops for hidden tools, then use them to escape, build ladders, chairs, tables and more across 24 levels.</p>
+                <p class="description">Explore real 3D laboratories, search for hidden tools and escape by building ladders, chairs, tables and more. Finish fast to earn stars.</p>
                 <p class="stats" id="menu-stats"></p>
                 <button id="start-btn" class="main-button">START GAME</button>
                 <button id="how-btn">HOW TO PLAY</button>
@@ -29,11 +29,11 @@
             <div class="panel wide-panel">
                 <h2>HOW TO PLAY</h2>
                 <div class="pics">
-                    <figure><canvas id="pic1" width="320" height="200"></canvas><figcaption>1. Walk the hub and choose a competency door.</figcaption></figure>
-                    <figure><canvas id="pic2" width="320" height="200"></canvas><figcaption>2. Search furniture to find hidden tools.</figcaption></figure>
-                    <figure><canvas id="pic3" width="320" height="200"></canvas><figcaption>3. Use the tools in order at the workbench or exit.</figcaption></figure>
+                    <figure><canvas id="pic1" width="320" height="200"></canvas><figcaption>1. Walk the classroom and pick a lab door.</figcaption></figure>
+                    <figure><canvas id="pic2" width="320" height="200"></canvas><figcaption>2. Explore the lab and search furniture for tools.</figcaption></figure>
+                    <figure><canvas id="pic3" width="320" height="200"></canvas><figcaption>3. Use the tools in order at the workbench or door.</figcaption></figure>
                 </div>
-                <p>Finish all 6 Woodworking levels to unlock Welding, Electrical Installations and Project Making. Each tool you pick up teaches you what it is and what it is used for.</p>
+                <p>Finish all 6 Woodworking levels to unlock Welding, Electrical Installations and Project Making. Finish under 1:30 for 3 stars, 2:30 for 2 stars and 3:30 for 1 star. Spend stars on a Hint (1) or a full Reveal (5).</p>
                 <button class="main-button back-menu">BACK TO MENU</button>
             </div>
         </section>
@@ -46,19 +46,21 @@
                     <div>
                         <h3>Movement</h3>
                         <p>W / A / S / D - Walk</p>
-                        <p>Arrow Keys - Walk</p>
-                        <p>E / Space - Talk, enter door, use exit</p>
+                        <p>Mouse - Look (click the game first)</p>
+                        <p>Arrow Keys - Look without a mouse</p>
+                        <p>E / Space - Interact, search, talk</p>
                         <p>B - Open / close bag details</p>
                         <p>1-9 - Select a tool in the bag</p>
                         <p>Esc - Pause</p>
                     </div>
                     <div>
-                        <h3>Tips</h3>
-                        <p>Stand next to furniture and press E to search it.</p>
-                        <p>Some furniture is empty. Search them all!</p>
-                        <p>Read each tool card. It is on the quiz.</p>
-                        <p>The minimap shows where you are.</p>
-                        <p>Progress saves automatically.</p>
+                        <h3>Stars</h3>
+                        <p>Under 1:30 - 3 stars</p>
+                        <p>Under 2:30 - 2 stars</p>
+                        <p>Under 3:30 - 1 star</p>
+                        <p>Slower - 0 stars, still a pass</p>
+                        <p>Hint costs 1 star</p>
+                        <p>Reveal costs 5 stars</p>
                     </div>
                 </div>
                 <h3>Audio Settings</h3>
@@ -88,12 +90,14 @@
             <header id="top-hud">
                 <div class="hud-box"><small>COMPETENCY</small><strong id="hud-comp">HUB</strong></div>
                 <div class="hud-box"><small>LEVEL</small><strong id="hud-level">-</strong></div>
-                <div class="hud-box"><small>TOOLS FOUND</small><strong id="hud-tools">-</strong></div>
-                <div class="hud-box"><small>XP</small><strong id="hud-xp">0</strong></div>
+                <div class="hud-box"><small>TIME</small><strong id="hud-time">0:00</strong></div>
+                <div class="hud-box"><small>STARS</small><strong id="hud-xp">0</strong></div>
+                <button id="power-btn">POWER-UPS</button>
                 <button id="pause-btn">PAUSE</button>
             </header>
 
             <canvas id="game-canvas"></canvas>
+            <canvas id="overlay"></canvas>
 
             <div id="minimap-box">
                 <small>MINIMAP</small>
@@ -167,9 +171,23 @@
             <div class="panel">
                 <p class="subtitle">YOU ESCAPED!</p>
                 <h2 id="res-title"></h2>
+                <div class="stars" id="res-stars"></div>
                 <div id="res-text"></div>
                 <button id="res-next" class="main-button">NEXT LEVEL</button>
                 <button id="res-hub">BACK TO THE HUB</button>
+            </div>
+        </section>
+
+        <!-- Power-ups -->
+        <section id="power-screen" class="screen overlay">
+            <div class="panel">
+                <p class="subtitle">POWER-UPS</p>
+                <h2>&#11088; <span id="power-bal">0</span> STARS</h2>
+                <p id="power-msg"></p>
+                <div id="power-info"></div>
+                <button id="hint-btn">HINT (1 STAR)</button>
+                <button id="reveal-btn">REVEAL STEP-BY-STEP (5 STARS)</button>
+                <button id="power-back" class="main-button">BACK TO THE LAB</button>
             </div>
         </section>
 

@@ -1,8 +1,10 @@
 const $ = id => document.getElementById(id);
-const cv = $('game-canvas'), cx = cv.getContext('2d'), mc = $('minimap').getContext('2d');
-const RW = 1400, RH = 860, HW = 1200, HH = 760, ORDER = ['wood', 'weld', 'elec', 'proj'];
-let W, H, Z = 1, S = 'menu', world = null, bag = [], bagSel = 0, bagOpen = false, K = {}, hudT = 0, musicOn = false, toastT = 0;
-const cam = { x: 0, y: 0 };
+const cv = $('game-canvas'), ov = $('overlay'), oc = ov.getContext('2d'), mc = $('minimap').getContext('2d');
+const gl = cv.getContext('webgl', { antialias: true, preserveDrawingBuffer: true });
+if (!gl)
+    alert('Your browser does not support WebGL, which this 3D game needs.');
+const ORDER = ['wood', 'weld', 'elec', 'proj'];
+let W = 1, H = 1, S = 'menu', world = null, bag = [], bagSel = 0, bagOpen = false, K = {}, hudT = 0, toastT = 0, locked = false, VP = null, eye = [0, 1.65, 0], fwd = [0, 0, -1], now = 0;
 const rnd = Math.random;
 
 /* ---------- Tools: [icon, name, description, commonly used for] ---------- */
@@ -43,13 +45,13 @@ const T = {
     plan: ['📝', 'Blueprint / Plan', 'A drawing with sizes and parts.', 'Planning a project before building.']
 };
 
-/* ---------- Mission goals: [finished icon, mission text, station icon] ---------- */
+/* ---------- Mission goals: [finished icon, mission text] ---------- */
 const G = {
-    door: ['🚪', 'Escape the room', '🚧'], plank: ['🪵', 'Cut a plank to fit the gap', '🛠️'], ladder: ['🪜', 'Build a ladder', '🛠️'], chair: ['🪑', 'Build a chair', '🛠️'],
-    table: ['table', 'Build a table', '🛠️'], cabinet: ['🗄️', 'Build a cabinet', '🛠️'], hinge: ['🚪', 'Repair the gate hinge', '🛠️'], lamp: ['💡', 'Install a ceiling light', '🛠️'],
-    switch: ['🔘', 'Wire a light switch', '🛠️'], outlet: ['🔌', 'Install an outlet', '🛠️'], room: ['🏠', 'Wire a whole room', '🛠️'], toolbox: ['🧰', 'Build a toolbox', '🛠️'],
-    bird: ['🐦', 'Build a birdhouse', '🛠️'], shelf: ['📚', 'Build a bookshelf', '🛠️'], gate: ['🚧', 'Fabricate a metal gate', '🛠️']
+    door: ['🚪', 'Escape the room'], plank: ['🪵', 'Cut a plank to fix the floor'], ladder: ['🪜', 'Build a ladder'], chair: ['🪑', 'Build a chair'], table: ['🍽️', 'Build a table'],
+    cabinet: ['🗄️', 'Build a cabinet'], hinge: ['🚪', 'Repair the gate hinge'], lamp: ['💡', 'Install a ceiling light'], switch: ['🔘', 'Wire a light switch'], outlet: ['🔌', 'Install an outlet'],
+    room: ['🏠', 'Wire a whole room'], toolbox: ['🧰', 'Build a toolbox'], bird: ['🐦', 'Build a birdhouse'], shelf: ['📚', 'Build a bookshelf'], gate: ['🚧', 'Fabricate a metal gate']
 };
+const mission = L => G[L.g][1] + (L.g === 'door' ? '' : ' and escape the laboratory');
 const Lv = (t, g, s, st, x) => ({ t, g, s, st, x });
 
 /* ---------- Competencies: 6 levels each, basic to advanced ---------- */
@@ -57,54 +59,63 @@ const C = {
     wood: { n: 'Woodworking', ic: '🪵', L: [
         Lv('Boarded Door', 'door', 'Planks are nailed across the exit. Learn your first tool.', [['Which tool cuts through wood?', 'saw']], ['tape', 'hammer']),
         Lv('Measure and Mark', 'plank', 'Cut a plank so it fits the gap in the floor.', [['Measure the gap first.', 'tape'], ['Mark the cut line.', 'pencil'], ['Cut along the line.', 'saw']], ['hammer', 'glue']),
-        Lv('Build a Ladder', 'ladder', 'You need a ladder to reach the high window.', [['Measure the side rails.', 'tape'], ['Mark where each rung goes at 90 degrees.', 'square'], ['Cut rails and rungs.', 'saw'], ['Nail each rung in place.', 'hammer'], ['Smooth the splinters.', 'sand']], ['clamp', 'driver']),
-        Lv('Build a Chair', 'chair', 'Build a sturdy chair from the lumber pile.', [['Measure the legs.', 'tape'], ['Cut the legs and seat.', 'saw'], ['Check the legs are square.', 'square'], ['Make pilot holes.', 'drill'], ['Drive the screws.', 'driver'], ['Smooth the seat.', 'sand']], ['hammer', 'glue', 'paint']),
-        Lv('Build a Table', 'table', 'Build a flat, strong table for the workshop.', [['Measure the top and legs.', 'tape'], ['Cut the pieces.', 'saw'], ['Check the corners are square.', 'square'], ['Spread glue on the joints.', 'glue'], ['Hold the joints while the glue dries.', 'clamp'], ['Check the top is flat.', 'level']], ['chisel', 'hammer']),
-        Lv('Master Cabinet', 'cabinet', 'Build a cabinet with fitted joints.', [['Read the cabinet drawings.', 'plan'], ['Cut the panels.', 'saw'], ['Cut the joint slots.', 'chisel'], ['Shave the edges smooth.', 'plane'], ['Glue the joints.', 'glue'], ['Clamp the frame.', 'clamp'], ['Finish by sanding.', 'sand']], ['hammer', 'drill', 'level'])] },
+        Lv('Build a Ladder', 'ladder', 'You need a ladder to reach the high escape hatch.', [['Measure the side rails.', 'tape'], ['Mark where each rung goes at 90 degrees.', 'square'], ['Cut rails and rungs.', 'saw'], ['Nail each rung in place.', 'hammer'], ['Smooth the splinters.', 'sand']], ['clamp', 'driver']),
+        Lv('Build a Chair', 'chair', 'Build a sturdy chair to reach the key on the high shelf.', [['Measure the legs.', 'tape'], ['Cut the legs and seat.', 'saw'], ['Check the legs are square.', 'square'], ['Make pilot holes.', 'drill'], ['Drive the screws.', 'driver'], ['Smooth the seat.', 'sand']], ['hammer', 'glue', 'paint']),
+        Lv('Build a Table', 'table', 'Build a flat, strong table to climb to the vent.', [['Measure the top and legs.', 'tape'], ['Cut the pieces.', 'saw'], ['Check the corners are square.', 'square'], ['Spread glue on the joints.', 'glue'], ['Hold the joints while the glue dries.', 'clamp'], ['Check the top is flat.', 'level']], ['chisel', 'hammer']),
+        Lv('Master Cabinet', 'cabinet', 'Build a cabinet with fitted joints to unlock the final door.', [['Read the cabinet drawings.', 'plan'], ['Cut the panels.', 'saw'], ['Cut the joint slots.', 'chisel'], ['Shave the edges smooth.', 'plane'], ['Glue the joints.', 'glue'], ['Clamp the frame.', 'clamp'], ['Finish by sanding.', 'sand']], ['hammer', 'drill', 'level'])] },
     weld: { n: 'Welding', ic: '🔥', L: [
         Lv('Gear Up', 'door', 'The safety gate only opens for properly dressed welders.', [['Protect your eyes and face.', 'helmet'], ['Protect your hands.', 'gloves'], ['Protect your body from sparks.', 'apron']], ['ext', 'brush']),
         Lv('Fire Safety', 'door', 'A small fire blocks the exit.', [['Put out the small fire.', 'ext'], ['Protect your eyes before you continue.', 'helmet']], ['gloves', 'tape']),
         Lv('Cut and Prepare', 'door', 'A chain locks the gate.', [['Wear eye protection.', 'helmet'], ['Wear hand protection.', 'gloves'], ['Cut the chain.', 'grinder']], ['welder', 'ext']),
         Lv('Strike an Arc', 'hinge', 'A gate hinge snapped. Weld it back.', [['Hold the hinge steady.', 'clamp'], ['Protect your eyes.', 'helmet'], ['Join the metal.', 'welder'], ['Remove the slag.', 'chip'], ['Clean the weld.', 'brush']], ['hammer', 'ext']),
         Lv('Weld a Ladder', 'ladder', 'Weld a steel ladder to reach the roof hatch.', [['Measure the steel bars.', 'tape'], ['Cut the bars.', 'grinder'], ['Clamp the rung in place.', 'clamp'], ['Wear your mask.', 'helmet'], ['Weld the rung.', 'welder'], ['Chip off the slag.', 'chip']], ['sand', 'ext']),
-        Lv('Steel Table Frame', 'table', 'Fabricate a steel frame for a work table.', [['Read the frame drawing.', 'plan'], ['Measure the tubes.', 'tape'], ['Cut them to size.', 'grinder'], ['Clamp the corners.', 'clamp'], ['Join with the welder.', 'welder'], ['Chip the slag.', 'chip'], ['Brush clean.', 'brush']], ['saw', 'level', 'ext'])] },
+        Lv('Steel Table Frame', 'table', 'Fabricate a steel frame to climb to the vent.', [['Read the frame drawing.', 'plan'], ['Measure the tubes.', 'tape'], ['Cut them to size.', 'grinder'], ['Clamp the corners.', 'clamp'], ['Join with the welder.', 'welder'], ['Chip the slag.', 'chip'], ['Brush clean.', 'brush']], ['saw', 'level', 'ext'])] },
     elec: { n: 'Electrical Installations', ic: '💡', L: [
         Lv('Is It Live?', 'door', 'An electric lock buzzes. Make it safe first.', [['Check for voltage.', 'meter'], ['Protect your hands.', 'igloves'], ['Stop anyone switching the power on.', 'lock']], ['saw', 'driver']),
         Lv('Prepare Wires', 'door', 'A cable blocks the control panel.', [['Cut the cable cleanly.', 'cutter'], ['Expose the wire ends.', 'stripper'], ['Cover the bare joint.', 'etape']], ['hammer', 'bulb']),
-        Lv('Install a Light', 'lamp', 'Install a ceiling light.', [['Lock out the power.', 'lock'], ['Test that it is dead.', 'meter'], ['Strip the wire ends.', 'stripper'], ['Tighten the terminals.', 'driver'], ['Fit the bulb.', 'bulb']], ['plane', 'pliers']),
-        Lv('Wire a Switch', 'switch', 'Wire a wall switch.', [['Lock out the power.', 'lock'], ['Test that it is dead.', 'meter'], ['Strip the wires.', 'stripper'], ['Bend a loop for the terminal.', 'pliers'], ['Screw the switch down.', 'driver']], ['hammer', 'conduit']),
-        Lv('Install an Outlet', 'outlet', 'Install a wall outlet.', [['Lock out the power.', 'lock'], ['Test that it is dead.', 'meter'], ['Strip the wires.', 'stripper'], ['Mount the box.', 'jbox'], ['Fix the outlet.', 'driver'], ['Insulate any bare joint.', 'etape']], ['saw', 'clamp']),
-        Lv('Wire a Room', 'room', 'Wire a whole room from the drawing.', [['Read the wiring plan.', 'plan'], ['Lay the conduit.', 'conduit'], ['Cut the cable.', 'cutter'], ['Strip the ends.', 'stripper'], ['Fix the connections.', 'driver'], ['Install the breaker.', 'breaker'], ['Test the circuit.', 'meter']], ['hammer', 'glue', 'saw'])] },
+        Lv('Install a Light', 'lamp', 'Install a ceiling light so you can see the exit code.', [['Lock out the power.', 'lock'], ['Test that it is dead.', 'meter'], ['Strip the wire ends.', 'stripper'], ['Tighten the terminals.', 'driver'], ['Fit the bulb.', 'bulb']], ['plane', 'pliers']),
+        Lv('Wire a Switch', 'switch', 'Wire the wall switch that powers the door opener.', [['Lock out the power.', 'lock'], ['Test that it is dead.', 'meter'], ['Strip the wires.', 'stripper'], ['Bend a loop for the terminal.', 'pliers'], ['Screw the switch down.', 'driver']], ['hammer', 'conduit']),
+        Lv('Install an Outlet', 'outlet', 'Install an outlet to power the exit control.', [['Lock out the power.', 'lock'], ['Test that it is dead.', 'meter'], ['Strip the wires.', 'stripper'], ['Mount the box.', 'jbox'], ['Fix the outlet.', 'driver'], ['Insulate any bare joint.', 'etape']], ['saw', 'clamp']),
+        Lv('Wire a Room', 'room', 'Wire a whole room from the drawing to restore the exit.', [['Read the wiring plan.', 'plan'], ['Lay the conduit.', 'conduit'], ['Cut the cable.', 'cutter'], ['Strip the ends.', 'stripper'], ['Fix the connections.', 'driver'], ['Install the breaker.', 'breaker'], ['Test the circuit.', 'meter']], ['hammer', 'glue', 'saw'])] },
     proj: { n: 'Project Making', ic: '📋', L: [
         Lv('Read the Plan', 'door', 'The door code is hidden in a project plan.', [['Which document shows sizes and parts?', 'plan'], ['Measure to check it.', 'tape']], ['saw', 'glue']),
-        Lv('Build a Toolbox', 'toolbox', 'Build a toolbox for your gear.', [['Read the plan.', 'plan'], ['Measure the boards.', 'tape'], ['Mark the cuts.', 'pencil'], ['Cut the boards.', 'saw'], ['Nail them together.', 'hammer'], ['Sand the edges.', 'sand']], ['welder', 'meter']),
-        Lv('Build a Birdhouse', 'bird', 'Build and paint a birdhouse.', [['Read the plan.', 'plan'], ['Measure the pieces.', 'tape'], ['Cut the pieces.', 'saw'], ['Drill the entry hole.', 'drill'], ['Screw it together.', 'driver'], ['Paint it.', 'paint']], ['grinder', 'etape']),
-        Lv('Build a Bookshelf', 'shelf', 'Build a straight bookshelf.', [['Read the plan.', 'plan'], ['Measure the shelves.', 'tape'], ['Cut the boards.', 'saw'], ['Check the corners.', 'square'], ['Screw it together.', 'driver'], ['Check it is level.', 'level']], ['helmet', 'hammer']),
+        Lv('Build a Toolbox', 'toolbox', 'Build a toolbox to carry the key.', [['Read the plan.', 'plan'], ['Measure the boards.', 'tape'], ['Mark the cuts.', 'pencil'], ['Cut the boards.', 'saw'], ['Nail them together.', 'hammer'], ['Sand the edges.', 'sand']], ['welder', 'meter']),
+        Lv('Build a Birdhouse', 'bird', 'Build and paint a birdhouse that holds the exit key.', [['Read the plan.', 'plan'], ['Measure the pieces.', 'tape'], ['Cut the pieces.', 'saw'], ['Drill the entry hole.', 'drill'], ['Screw it together.', 'driver'], ['Paint it.', 'paint']], ['grinder', 'etape']),
+        Lv('Build a Bookshelf', 'shelf', 'Build a straight bookshelf to reveal the hidden door.', [['Read the plan.', 'plan'], ['Measure the shelves.', 'tape'], ['Cut the boards.', 'saw'], ['Check the corners.', 'square'], ['Screw it together.', 'driver'], ['Check it is level.', 'level']], ['helmet', 'hammer']),
         Lv('Metal and Wood Gate', 'gate', 'Fabricate a gate that combines metal and wood.', [['Read the plan.', 'plan'], ['Measure everything.', 'tape'], ['Cut the wood slats.', 'saw'], ['Protect your eyes.', 'helmet'], ['Weld the frame.', 'welder'], ['Paint the gate.', 'paint']], ['meter', 'glue', 'ext']),
-        Lv('Full Project: Workbench', 'table', 'Plan and build a complete workbench.', [['Read the plan.', 'plan'], ['Cut the lumber.', 'saw'], ['Check the corners.', 'square'], ['Drill pilot holes.', 'drill'], ['Drive the screws.', 'driver'], ['Check it is level.', 'level'], ['Sand it smooth.', 'sand']], ['hammer', 'tape', 'clamp'])] }
+        Lv('Full Project: Workbench', 'table', 'Plan and build a complete workbench to reach the final exit.', [['Read the plan.', 'plan'], ['Cut the lumber.', 'saw'], ['Check the corners.', 'square'], ['Drill pilot holes.', 'drill'], ['Drive the screws.', 'driver'], ['Check it is level.', 'level'], ['Sand it smooth.', 'sand']], ['hammer', 'tape', 'clamp'])] }
 };
 ORDER.forEach((id, ci) => C[id].L.forEach((l, i) => l.t = (ci + 1) + '.' + (i + 1) + ' ' + l.t));
 
-/* ---------- Furniture: [width, height, colour, name] ---------- */
-const F = { cabinet: [64, 90, '#7a4a24', 'cabinet'], crate: [64, 56, '#a8783a', 'crate'], shelf: [96, 56, '#5b3a1e', 'shelf'], barrel: [50, 60, '#6b4a2a', 'barrel'], toolbox: [62, 42, '#b02a22', 'toolbox'],
-    locker: [56, 92, '#5f6b78', 'locker'], desk: [100, 60, '#8a5a2b', 'desk'], chest: [74, 50, '#6a3b1a', 'chest'], plant: [40, 56, '#2f7d55', 'plant'], bench: [100, 40, '#6a4a2a', 'bench'] };
+/* ---------- Laboratories ---------- */
+const LAB = {
+    wood: { name: 'Carpentry Laboratory', floor: '#9a7448', pat: 1, wall: '#e0c89c', blk: '#a8783a', fc: ['#7a4a24', '#8a5a2b', '#6a3b1a', '#a8783a'] },
+    weld: { name: 'Welding Laboratory', floor: '#7a8086', pat: 2, wall: '#aab2b8', blk: '#8a9096', fc: ['#5f6b78', '#4a5560', '#8a2a22', '#6a6f75'] },
+    elec: { name: 'Electrical Installation Laboratory', floor: '#c4ced6', pat: 2, wall: '#d6e4ee', blk: '#ff4040', fc: ['#aab6c2', '#8795a3', '#5f7f9a', '#cfd6dc'] },
+    proj: { name: 'Project Making Studio', floor: '#a88358', pat: 1, wall: '#e8d5ae', blk: '#F9B642', fc: ['#7a4a24', '#5f6b78', '#2f7d55', '#b02a22'] }
+};
+/* Furniture: [width, height, depth, name] */
+const FD = { cabinet: [.9, 1.9, .55, 'cabinet'], crate: [.9, .8, .9, 'crate'], locker: [.6, 1.9, .6, 'locker'], chest: [1.1, .6, .6, 'chest'], desk: [1.3, .85, .7, 'desk'], shelf: [1.4, 1.6, .45, 'shelf'], toolbox: [.8, .5, .45, 'toolbox'], drum: [.7, .95, .7, 'barrel'] };
 const JUNK = ['old rags', 'sawdust', 'loose washers', 'a dusty manual', 'empty cans', 'a cobweb'];
-const DOORS = ORDER.map((id, i) => ({ id, x: 90 + i * 270 }));
+const HUBDOORS = [2.2, 4.8, 13.2, 15.8];
 const COACH = [
-    "Welcome to V.O.L.T.S.! I'm Coach Volt. Let me show you around.",
-    'Walk with W A S D or the Arrow keys. Stand at a door and press E to enter a competency.',
-    'Start with Woodworking. Finish all 6 levels to unlock Welding, Electrical Installations and Project Making.',
-    'Each level is a mission: escape, or build a ladder, a chair, a table and more. The tools are hidden inside furniture.',
-    'Stand next to a cabinet, crate or locker and press E to search it. Some are empty!',
-    'Take your tools to the workbench or exit and use them in the right order. Press B for bag details. Good luck!'
+    "Welcome to the V.O.L.T.S. classroom! I'm Coach Volt.",
+    'Walk with W A S D and look around with the mouse (click the game first) or the arrow keys.',
+    'The four doors lead to laboratories. Start with Woodworking. Finish all 6 levels to unlock Welding, Electrical Installations and Project Making.',
+    'In each lab, explore and search the furniture with E. Tools are hidden inside. Each tool card teaches you what it is for.',
+    'Use the tools in the right order at the workbench or exit door to complete the mission and escape.',
+    'Finish fast to earn stars: under 1:30 gives 3, 2:30 gives 2 and 3:30 gives 1. Spend them on a Hint (1) or a Reveal (5). Good luck!'
 ];
 
 /* ---------- Save data ---------- */
-let V = { prog: { wood: 0, weld: 0, elec: 0, proj: 0 }, xp: 0, sfx: .6, mus: .35, on: true, met: false };
-try { Object.assign(V, JSON.parse(localStorage.getItem('volts2') || '{}')); } catch (err) { }
-const save = () => { try { localStorage.setItem('volts2', JSON.stringify(V)); } catch (err) { } };
+let V = { prog: { wood: 0, weld: 0, elec: 0, proj: 0 }, best: { wood: [], weld: [], elec: [], proj: [] }, stars: 0, sfx: .6, mus: .35, on: true, met: false };
+try { Object.assign(V, JSON.parse(localStorage.getItem('volts3') || '{}')); } catch (err) { }
+const save = () => { try { localStorage.setItem('volts3', JSON.stringify(V)); } catch (err) { } };
 const unlocked = id => id === 'wood' || V.prog.wood >= 6;
 const total = () => ORDER.reduce((s, id) => s + Math.min(6, V.prog[id]), 0);
+const starsFor = t => t <= 90 ? 3 : t <= 150 ? 2 : t <= 210 ? 1 : 0;
+const fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+const starTxt = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 const ACH = [
     ['First Escape', 'Complete any level', () => total() >= 1],
     ['Woodworker', 'Finish all Woodworking levels', () => V.prog.wood >= 6],
@@ -115,7 +126,7 @@ const ACH = [
 ];
 const earned = () => ACH.filter(a => a[2]()).map(a => a[0]);
 
-/* ---------- Audio (synthesised, starts after a click) ---------- */
+/* ---------- Audio: soothing, synthesised, starts after a click ---------- */
 let AC, MG, SG, MU, noteI = 0;
 
 function ac() {
@@ -127,7 +138,15 @@ function ac() {
         MU = AC.createGain();
         SG.connect(MG);
         MU.connect(MG);
+        const dl = AC.createDelay(1), fb = AC.createGain();   // soft echo
+        dl.delayTime.value = .55;
+        fb.gain.value = .38;
+        MU.connect(dl);
+        dl.connect(fb);
+        fb.connect(dl);
+        dl.connect(MG);
         applyVol();
+        setInterval(music, 600);
     }
     if (AC.state === 'suspended')
         AC.resume();
@@ -151,36 +170,488 @@ function tone(f, d, type = 'sine', v = .1, bus) {
     o.start(t);
     o.stop(t + d);
 }
-const SFX = {
-    pick: () => { tone(660, .1, 'square', .05); setTimeout(() => tone(990, .12, 'square', .05), 80); },
-    good: () => { tone(523, .12, 'triangle', .1); setTimeout(() => tone(784, .2, 'triangle', .1), 100); },
-    bad: () => tone(160, .25, 'sawtooth', .06),
-    rustle: () => tone(120 + rnd() * 60, .08, 'sawtooth', .03),
-    win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .3, 'triangle', .1), i * 120))
-};
-const SCALE = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3];
-const MEL = [0, 2, 4, 2, 5, 4, 2, 1, 0, 2, 4, 5, 7, 5, 4, 2], BASS = [131, 98, 110, 87];
 
-/* Calm but upbeat loop. Only plays inside escape rooms. */
+function swell(f, d, v) {
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+    o.type = 'sine';
+    o.frequency.value = f;
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.linearRampToValueAtTime(v, t + 1.4);
+    g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g);
+    g.connect(MU);
+    o.start(t);
+    o.stop(t + d);
+}
+const SFX = {
+    pick: () => { tone(660, .1, 'triangle', .08); setTimeout(() => tone(990, .14, 'triangle', .08), 80); },
+    good: () => { tone(523, .12, 'triangle', .1); setTimeout(() => tone(784, .2, 'triangle', .1), 100); },
+    bad: () => tone(170, .25, 'triangle', .08),
+    rustle: () => tone(110 + rnd() * 60, .08, 'sawtooth', .02),
+    win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .35, 'triangle', .1), i * 130))
+};
+const CH = [[261.6, 329.6, 392, 493.9], [220, 261.6, 329.6, 392], [174.6, 220, 261.6, 329.6], [196, 246.9, 293.7, 392]];
+const BELL = [523.3, 587.3, 659.3, 784, 880, 1046.5];
+
+/* Slow warm chords with soft bell notes. Plays everywhere except when paused. */
 
 function music() {
-    if (musicOn)
+    if (S === 'paused')
         return;
-    musicOn = true;
-    setInterval(() => {
-        if (!world || world.k !== 'room' || S === 'menu' || S === 'paused')
-            return;
-        const i = noteI++ % 16;
-        tone(SCALE[MEL[i]], .4, 'triangle', .07, MU);
-        if (i % 4 === 0)
-            tone(BASS[i / 4], 1, 'sine', .08, MU);
-        if (i % 2 === 0)
-            tone(SCALE[MEL[i]] / 2, .2, 'sine', .03, MU);
-    }, 270);
+    const i = noteI++, c = CH[(i / 8 | 0) % 4];
+    if (i % 8 === 0) {
+        c.forEach(f => swell(f, 6, .045));
+        swell(c[0] / 2, 6, .06);
+    }
+    if (rnd() < .55)
+        tone(BELL[rnd() * BELL.length | 0], 2.2, 'sine', .05, MU);
+}
+
+/* ---------- 3D math ---------- */
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const norm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
+
+function persp(fy, a, n, f) {
+    const t = 1 / Math.tan(fy / 2);
+    return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0];
+}
+
+function look(e, f) {
+    const s = norm(cross(f, [0, 1, 0])), u = cross(s, f);
+    return [s[0], u[0], -f[0], 0, s[1], u[1], -f[1], 0, s[2], u[2], -f[2], 0, -dot(s, e), -dot(u, e), dot(f, e), 1];
+}
+
+function mul(a, b) {
+    const o = new Array(16);
+    for (let c = 0; c < 4; c++)
+        for (let r = 0; r < 4; r++)
+            o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+    return o;
+}
+
+function proj(x, y, z) {
+    const m = VP, cx0 = m[0] * x + m[4] * y + m[8] * z + m[12], cy0 = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
+    return cw > .1 ? [(cx0 / cw * .5 + .5) * W, (1 - (cy0 / cw * .5 + .5)) * H, cw] : null;
+}
+
+/* ---------- WebGL: every object is a coloured, lit box ---------- */
+const VS = 'attribute vec3 a_p,a_n;uniform mat4 u_vp;uniform vec3 u_pos,u_size;varying vec3 v_w,v_n;void main(){v_w=u_pos+a_p*u_size;v_n=a_n;gl_Position=u_vp*vec4(v_w,1.);}';
+const FS = 'precision mediump float;varying vec3 v_w,v_n;uniform vec3 u_col,u_cam,u_pl[3],u_fog;uniform float u_emit,u_pat,u_a;' +
+    'void main(){vec3 c=u_col;' +
+    'if(u_pat>.5&&v_n.y>.5){if(u_pat<1.5){float s=floor(v_w.z*1.6);c*=.92+.1*fract(s*.37);c*=1.-.25*smoothstep(.92,1.,fract(v_w.z*1.6));c*=1.-.2*smoothstep(.985,1.,fract(v_w.x*.35+s*.31));}' +
+    'else{vec2 q=floor(v_w.xz);c*=mod(q.x+q.y,2.)<1.?1.:.9;vec2 f=fract(v_w.xz);c*=1.-.22*step(.94,max(f.x,f.y));}}' +
+    'vec3 n=normalize(v_n);float l=.52+.16*n.y+.2*max(dot(n,normalize(vec3(.4,.8,.3))),0.);' +
+    'for(int i=0;i<3;i++){vec3 d=u_pl[i]-v_w;float k=1./(1.+.04*dot(d,d));l+=.34*k*max(dot(n,normalize(d)),0.)+.07*k;}' +
+    'l*=mix(.72,1.,clamp(v_w.y/1.2,0.,1.));vec3 o=c*l*vec3(1.06,.98,.88)+u_emit*mix(c,vec3(1.),.4);' +
+    'o=mix(o,u_fog,clamp((length(v_w-u_cam)-14.)/24.,0.,.55));gl_FragColor=vec4(o,u_a);}';
+const U = {};
+
+(function initGL() {
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
+    gl.bindAttribLocation(pr, 0, 'a_p');
+    gl.bindAttribLocation(pr, 1, 'a_n');
+    gl.linkProgram(pr);
+    gl.useProgram(pr);
+    ['vp', 'pos', 'size', 'col', 'emit', 'pat', 'a', 'cam', 'pl', 'fog'].forEach(n => U[n] = gl.getUniformLocation(pr, 'u_' + n));
+    const d = [];
+    [[0, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]].forEach(n => {
+        const t = Math.abs(n[1]) === 1 ? [1, 0, 0] : [0, 1, 0], b = cross(n, t);
+        [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].forEach(q => {
+            for (let i = 0; i < 3; i++)
+                d.push(n[i] * .5 + t[i] * q[0] * .5 + b[i] * q[1] * .5);
+            d.push(...n);
+        });
+    });
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+})();
+
+const hc = {};
+const col = h => hc[h] || (hc[h] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
+/* Adds a box to a list. (x, z) is the centre, y0 the bottom. */
+const bx = (list, x, y0, z, sx, sy, sz, c, e = 0, p = 0, a = 1) => list.push({ x, y: y0 + sy / 2, z, sx, sy, sz, c: col(c), e, p, a });
+
+function drawB(b, g) {
+    gl.uniform3f(U.pos, b.x, b.y, b.z);
+    gl.uniform3f(U.size, b.sx, b.sy, b.sz);
+    gl.uniform3fv(U.col, b.c);
+    gl.uniform1f(U.emit, b.e + g);
+    gl.uniform1f(U.pat, b.p);
+    gl.uniform1f(U.a, b.a);
+    gl.drawArrays(gl.TRIANGLES, 0, 36);
+}
+
+const needed = t => { const L = C[world.id].L[world.n]; return !bag.includes(t) && L.st.slice(world.step).some(s => s[1] === t); };
+
+function render(w, e, f, tg) {
+    VP = mul(persp(1.15, cv.width / cv.height, .1, 60), look(e, f));
+    gl.viewport(0, 0, cv.width, cv.height);
+    gl.clearColor(w.fog[0], w.fog[1], w.fog[2], 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+    gl.uniformMatrix4fv(U.vp, false, VP);
+    gl.uniform3fv(U.cam, e);
+    gl.uniform3fv(U.fog, w.fog);
+    gl.uniform3fv(U.pl, w.lights.flat());
+    const pulse = .22 + .08 * Math.sin(now / 120);
+    w.deco.forEach(b => drawB(b, 0));
+    w.fur.forEach(fu => {
+        const g = (tg && tg.f === fu ? pulse : 0) + (w.reveal && fu.tool && !fu.done && needed(fu.tool) ? .3 + .15 * Math.sin(now / 200) : 0);
+        fu.boxes.forEach(b => drawB(b, g));
+        if (fu.done)
+            drawB(fu.mark, 0);
+    });
+    (w.dr || []).forEach(d => d.boxes.forEach(b => drawB(b, tg && tg.id === d.id ? pulse : 0)));
+    (w.npcb || []).forEach(b => drawB(b, tg && tg.k === 'npc' ? pulse : 0));
+    if (w.k === 'room')
+        stBoxes(w).forEach(b => drawB(b, tg && tg.k === 'st' ? pulse : 0));
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    w.fx.forEach(b => drawB(b, 0));
+    gl.depthMask(true);
+}
+
+/* ---------- Building worlds ---------- */
+
+function newW(k, Wd, Dp, wall, floor, pat, lights) {
+    const w = { k, W: Wd, D: Dp, deco: [], fx: [], fur: [], solid: [], ints: [], lights, fog: col('#3a2618'), p: { x: Wd / 2, z: Dp - 3, yaw: 0, pitch: 0, vx: 0, vz: 0, bob: 0 } }, d = w.deco;
+    bx(d, Wd / 2, -.2, Dp / 2, Wd, .2, Dp, floor, 0, pat);
+    bx(d, Wd / 2, 0, -.1, Wd, 3.2, .2, wall);
+    bx(d, Wd / 2, 0, Dp + .1, Wd, 3.2, .2, wall);
+    bx(d, -.1, 0, Dp / 2, .2, 3.2, Dp, wall);
+    bx(d, Wd + .1, 0, Dp / 2, .2, 3.2, Dp, wall);
+    bx(d, Wd / 2, 3.2, Dp / 2, Wd, .2, Dp, '#f3e8d2');
+    bx(d, Wd / 2, 0, .06, Wd, .14, .12, '#5a3a22');
+    bx(d, Wd / 2, 0, Dp - .06, Wd, .14, .12, '#5a3a22');
+    bx(d, .06, 0, Dp / 2, .12, .14, Dp, '#5a3a22');
+    bx(d, Wd - .06, 0, Dp / 2, .12, .14, Dp, '#5a3a22');
+    lights.forEach(l => bx(d, l[0], 3.1, l[2], 1.4, .06, .5, '#fff3c8', .9));
+    return w;
+}
+const sol = (w, x0, x1, z0, z1) => w.solid.push({ x0, x1, z0, z1 });
+const ent = (w, o, x0, x1, y0, y1, z0, z1) => { w.ints.push({ ...o, x0, x1, y0, y1, z0, z1 }); };
+
+function windows(w, xs) {
+    xs.forEach(x => {
+        bx(w.deco, x, 1.05, .1, 2.2, 1.4, .06, '#6a4a2a');
+        bx(w.deco, x, 1.15, .14, 2, 1.2, .05, '#cfeaff', .85);
+        bx(w.deco, x, 1.15, .17, .06, 1.2, .05, '#6a4a2a');
+        bx(w.fx, x + .6, .02, 1.8, 2, .01, 2.6, '#fff2b0', .45, 0, .2);
+    });
+}
+
+function person(list, x, z, shirt) {
+    bx(list, x - .13, 0, z, .16, .8, .2, '#33405a');
+    bx(list, x + .13, 0, z, .16, .8, .2, '#33405a');
+    bx(list, x, .8, z, .5, .65, .28, shirt);
+    bx(list, x - .34, .85, z, .12, .55, .16, shirt);
+    bx(list, x + .34, .85, z, .12, .55, .16, shirt);
+    bx(list, x, 1.47, z, .26, .27, .26, '#e0b08a');
+    bx(list, x, 1.66, z, .29, .1, .29, '#2a160c');
+}
+
+/* The warm classroom. */
+
+function buildHub() {
+    const w = newW('hub', 18, 12, '#ecd7b2', '#b27c48', 1, [[4, 2.8, 4], [9, 2.8, 7], [14, 2.8, 4]]), d = w.deco;
+    w.dr = [];
+    bx(d, 9, .95, .09, 6.3, 1.8, .12, '#6a4a2a');
+    bx(d, 9, 1.02, .13, 5.9, 1.65, .12, '#1f4a3a');
+    bx(d, 9, .9, .2, 5.9, .06, .14, '#a8783a');
+    bx(d, 8, .96, .22, .25, .04, .08, '#fff');
+    bx(d, 9, 2.7, .08, .6, .6, .08, '#fff8e8');
+    windows(w, []);
+    [3, 6.5, 10].forEach(z => {
+        bx(d, 17.88, 1, z, .06, 1.4, 2.2, '#6a4a2a');
+        bx(d, 17.84, 1.1, z, .05, 1.2, 2, '#cfeaff', .85);
+        bx(w.fx, 15.8, .02, z, 3.6, .01, 2, '#fff2b0', .45, 0, .2);
+    });
+    bx(w.fx, 9, .015, 6.5, 9, .01, 5.4, '#9a2a2a', 0, 0, .55);
+    HUBDOORS.forEach((x, i) => {
+        const id = ORDER[i], u = unlocked(id), acc = u ? ['#7a4a24', '#b53a12', '#1f6f9f', '#2f7d55'][i] : '#666', boxes = [];
+        bx(boxes, x, 0, .15, 1.5, 2.4, .3, '#3a2210');
+        bx(boxes, x, 0, .33, 1.2, 2.15, .1, acc);
+        bx(boxes, x + .4, .95, .42, .1, .1, .06, u ? '#F9B642' : '#ff4040', u ? 0 : .8);
+        w.dr.push({ id, boxes });
+        ent(w, { k: 'door', id }, x - .75, x + .75, 0, 2.4, 0, .6);
+        sol(w, x - .75, x + .75, 0, .6);
+    });
+    w.npcb = [];
+    person(w.npcb, 9, 1.8, '#E24B16');
+    ent(w, { k: 'npc' }, 8.6, 9.4, 0, 1.8, 1.5, 2.1);
+    sol(w, 8.6, 9.4, 1.5, 2.1);
+    [3.6, 7, 10.4, 13.8].forEach(x => [5.6, 7.6, 9.6].forEach(z => {
+        bx(d, x, .72, z, 1.1, .06, .6, '#c8a064');
+        [[-.5, -.25], [.5, -.25], [-.5, .25], [.5, .25]].forEach(o => bx(d, x + o[0], 0, z + o[1], .06, .72, .06, '#555'));
+        bx(d, x, .43, z + .7, .46, .05, .46, '#2f7d9a');
+        bx(d, x, .45, z + .93, .46, .45, .05, '#2f7d9a');
+        [[-.2, .2], [.2, .2], [-.2, 1], [.2, 1]].forEach(o => bx(d, x + o[0], 0, z + o[1] - .05, .04, .43, .04, '#555'));
+        sol(w, x - .55, x + .55, z - .3, z + .3);
+    }));
+    [4, 8.5].forEach(z => {
+        bx(d, .3, 0, z, .5, 2.3, 3, '#6a3b1a');
+        for (let r = 0; r < 4; r++) {
+            bx(d, .3, .35 + r * .55, z, .52, .04, 3, '#8a5a2b');
+            for (let b = 0; b < 9; b++)
+                bx(d, .56, .4 + r * .55, z - 1.3 + b * .3, .06, .42, .2, ['#b53a12', '#1f6f9f', '#2f7d55', '#F9B642', '#8a3a8a'][(b + r) % 5]);
+        }
+        sol(w, 0, .6, z - 1.5, z + 1.5);
+    });
+    [[1, 1.2], [17, 1.2], [1, 11], [17, 11], [17, 8.5]].forEach(o => {
+        bx(d, o[0], 0, o[1], .5, .45, .5, '#a0522d');
+        bx(d, o[0], .45, o[1], .7, .8, .7, '#2f7d55');
+        bx(d, o[0], 1.1, o[1], .5, .5, .5, '#3d9b6c');
+        sol(w, o[0] - .35, o[0] + .35, o[1] - .35, o[1] + .35);
+    });
+    [[1.2, 1.9, '#F9B642'], [1.2, 5.5, '#1f6f9f'], [16.6, 1.8, '#E24B16']].forEach(o => bx(d, o[0] < 2 ? .08 : 17.92, 1.3, o[1], .05, .9, .7, o[2]));
+    w.p.x = 9;
+    w.p.z = 9.2;
+    w.p.yaw = 0;
+    return w;
+}
+
+/* Furniture that hides tools. Details are rotated to face a random side. */
+
+function addF(w, k, x, z, face, color) {
+    const dm = FD[k], sx = face > 1 ? dm[2] : dm[0], sz = face > 1 ? dm[0] : dm[2], o = [[0, 1], [0, -1], [1, 0], [-1, 0]][face], r = [[1, 0], [-1, 0], [0, -1], [0, 1]][face];
+    const f = { k, x, z, tool: null, done: false, boxes: [], w: dm[0], d: dm[2], x0: x - sx / 2, x1: x + sx / 2, z0: z - sz / 2, z1: z + sz / 2, h: dm[1] };
+    const part = (lx, y0, lz, a, b, c, cl, e = 0) => bx(f.boxes, x + r[0] * lx + o[0] * lz, y0, z + r[1] * lx + o[1] * lz, face > 1 ? c : a, b, face > 1 ? a : c, cl, e);
+    const [W0, H0, D0] = dm, dk = '#1a0d09', gold = '#F9B642';
+    part(0, 0, 0, W0, H0, D0, color);
+    part(0, H0 - .04, 0, W0 + .04, .05, D0 + .04, '#ffffff', .0);
+    f.boxes[f.boxes.length - 1].c = col('#d8c4a0');
+    if (k === 'cabinet' || k === 'locker') {
+        part(0, .15, D0 / 2 + .01, .02, H0 - .3, .02, dk);
+        part(-.1, H0 * .5, D0 / 2 + .02, .04, .14, .04, gold);
+        part(.1, H0 * .5, D0 / 2 + .02, .04, .14, .04, gold);
+        if (k === 'locker')
+            for (let i = 0; i < 4; i++)
+                part(0, H0 - .35 - i * .07, D0 / 2 + .01, W0 - .2, .03, .02, dk);
+    }
+    else if (k === 'crate' || k === 'drum') {
+        part(0, H0 * .2, 0, W0 + .04, .08, D0 + .04, dk);
+        part(0, H0 * .65, 0, W0 + .04, .08, D0 + .04, dk);
+    }
+    else if (k === 'chest') {
+        part(0, H0 * .7, 0, W0 + .03, .04, D0 + .03, dk);
+        part(0, H0 * .55, D0 / 2 + .02, .12, .14, .04, gold);
+    }
+    else if (k === 'desk') {
+        part(0, H0 - .08, 0, W0 + .08, .08, D0 + .08, '#c8a064');
+        part(-.3, .08, D0 / 2 + .01, .5, .3, .02, dk);
+        part(.3, .08, D0 / 2 + .01, .5, .3, .02, dk);
+        part(-.3, .2, D0 / 2 + .02, .08, .04, .03, gold);
+        part(.3, .2, D0 / 2 + .02, .08, .04, .03, gold);
+    }
+    else if (k === 'shelf')
+        for (let i = 1; i < 4; i++) {
+            part(0, i * H0 / 4, D0 / 2 + .01, W0 - .06, .04, .02, '#d8c4a0');
+            part(-.3, i * H0 / 4 + .04, D0 / 2 + .02, .22, .22, .04, ['#b4863c', '#4a6a8a', '#b53a12'][i - 1]);
+            part(.25, i * H0 / 4 + .04, D0 / 2 + .02, .3, .16, .04, ['#4a6a8a', '#2f7d55', '#F9B642'][i - 1]);
+        }
+    else if (k === 'toolbox') {
+        part(0, H0, 0, .4, .06, .06, '#222');
+        part(0, H0 * .55, D0 / 2 + .02, .1, .1, .03, gold);
+    }
+    f.mark = { x, y: f.h + .25, z, sx: .16, sy: .16, sz: .16, c: col('#4cd08a'), e: .9, p: 0, a: 1 };
+    w.fur.push(f);
+    sol(w, f.x0, f.x1, f.z0, f.z1);
+    ent(w, { k: 'f', f }, f.x0, f.x1, 0, f.h, f.z0, f.z1);
+    return f;
+}
+
+function bench(w, x, z, topC, bodyC) {
+    bx(w.deco, x, .82, z, 2.4, .1, .9, topC);
+    bx(w.deco, x, 0, z, 2.3, .82, .8, bodyC);
+    sol(w, x - 1.2, x + 1.2, z - .45, z + .45);
+}
+
+/* Lab-specific decoration. */
+const DEC = {
+    wood: w => {
+        const d = w.deco;
+        bx(d, .08, .35, 6, .05, 1.8, 7, '#b88a54');
+        for (let i = 0; i < 14; i++)
+            bx(d, .14, .6 + (i % 3) * .5, 1.6 + (i / 3 | 0) * 1.1, .04, .32, .12, ['#555', '#8a4a2a', '#c8c8c8'][i % 3]);
+        bench(w, 5, 11, '#c89a5a', '#6a4a2a');
+        bench(w, 9.5, 11, '#c89a5a', '#6a4a2a');
+        bx(d, 5.9, .95, 10.8, .22, .2, .26, '#444');
+        for (let t = 0; t < 4; t++)
+            for (let i = 0; i < 4; i++)
+                bx(d, 12.4 + i * .0, .15 + t * .22, .55 + (i % 2) * .02, 4.4, .16, .2, ['#c89a5a', '#a8783a', '#d8aa6a'][(t + i) % 3]);
+        sol(w, 10.2, 14.6, .3, .85);
+        for (let i = 0; i < 6; i++)
+            bx(w.fx, 2 + rnd() * 11, .01, 2 + rnd() * 8, .9, .01, .6, '#e8d2a4', 0, 0, .35);
+    },
+    weld: w => {
+        const d = w.deco;
+        [4, 8, 12].forEach(x => {
+            bx(d, x - 1.3, 0, 11, .1, 2.2, 1.9, '#555');
+            bx(d, x + 1.3, 0, 11, .1, 2.2, 1.9, '#555');
+            bx(d, x, 0, 11.92, 2.6, 2.3, .1, '#d9631a');
+            bx(d, x, .85, 11.2, 1.7, .1, .8, '#6a6f75');
+            bx(d, x, 0, 11.2, 1.6, .85, .7, '#3a3f44');
+            bx(d, x - .3, .95, 11.2, .08, .08, .08, '#ffb454', .9);
+            bx(d, x + .3, .95, 11.4, .06, .06, .06, '#ffd37a', .9);
+            sol(w, x - 1.3, x + 1.3, 10.2, 12);
+        });
+        [[.5, 2], [.5, 2.6], [.5, 3.2]].forEach((o, i) => {
+            bx(d, o[0], 0, o[1], .34, 1.4, .34, i % 2 ? '#2f6a8a' : '#8a2a22');
+            bx(d, o[0], 1.4, o[1], .2, .12, .2, '#222');
+        });
+        sol(w, .3, .7, 1.8, 3.4);
+        [3, 7, 11].forEach(x => bx(d, x, .9, .15, .22, .55, .2, '#c0392b'));
+        for (let i = 0; i < 8; i++)
+            bx(w.fx, 3.5 + i * 1.3, .01, 8.9, .6, .01, .35, i % 2 ? '#F9B642' : '#222', 0, 0, .8);
+        bx(d, 13.8, 0, 2.4, .8, .35, .5, '#2a2a2a');
+        bx(d, 13.8, .35, 2.4, 1.1, .15, .4, '#3a3a3a');
+        sol(w, 13.2, 14.5, 2.1, 2.7);
+    },
+    elec: w => {
+        const d = w.deco;
+        bx(d, .14, .7, 4, .22, 1.9, 2.4, '#8a9aa6');
+        for (let r = 0; r < 4; r++)
+            for (let c = 0; c < 6; c++)
+                bx(d, .28, 1.0 + r * .38, 3.1 + c * .36, .06, .22, .2, '#222', 0), bx(d, .32, 1.05 + r * .38, 3.1 + c * .36, .04, .1, .1, c % 2 ? '#4cd08a' : '#ff6b6b', .8);
+        sol(w, 0, .5, 2.7, 5.4);
+        [5.5, 10].forEach(x => {
+            bench(w, x, 11, '#dfe6ea', '#5f7f9a');
+            bx(d, x, .92, 11.2, 1.6, .08, .5, '#2b7a55');
+            for (let i = 0; i < 6; i++)
+                bx(d, x - .65 + i * .26, 1, 11.2, .08, .06, .08, i % 2 ? '#ff6b6b' : '#4cd08a', .9);
+        });
+        [[13.6, 2.2], [14.9, 3.2]].forEach(o => {
+            bx(d, o[0], 0, o[1], .9, .15, .9, '#d9631a');
+            bx(d, o[0], .15, o[1], .35, .5, .35, '#222');
+            bx(d, o[0], .65, o[1], .9, .15, .9, '#d9631a');
+            sol(w, o[0] - .45, o[0] + .45, o[1] - .45, o[1] + .45);
+        });
+        bx(d, 8, 2.85, 3, 14, .1, .1, '#cfd6dc');
+        bx(d, 8, 2.85, 9, 14, .1, .1, '#cfd6dc');
+    },
+    proj: w => {
+        const d = w.deco;
+        bench(w, 5, 11, '#c89a5a', '#5f6b78');
+        bench(w, 9.5, 11, '#dfe6ea', '#2f7d55');
+        bx(d, .08, .9, 6, .05, 1.6, 6, '#e8d5ae');
+        for (let i = 0; i < 6; i++)
+            bx(d, .13, 1.1 + (i % 2) * .6, 1.2 + i * 1, .04, .45, .6, ['#b53a12', '#1f6f9f', '#2f7d55', '#F9B642', '#8a3a8a', '#e8e8e8'][i]);
+        bx(d, 13, 0, .6, 3.4, 1.4, .8, '#7a4a24');
+        bx(d, 13, 1.4, .6, 3.5, .08, .9, '#c89a5a');
+        sol(w, 11.3, 14.7, .2, 1);
+        bx(d, .5, 0, 2.5, .34, 1.4, .34, '#2f6a8a');
+        sol(w, .3, .7, 2.3, 2.7);
+    }
+};
+
+/* Station: workbench for build missions, or the blocked door itself. */
+
+const BLT = {
+    ladder: [[-.25, 0, 0, .06, 1.5, .06, '#a8783a'], [.25, 0, 0, .06, 1.5, .06, '#a8783a'], [0, .3, 0, .5, .05, .05, '#c89a5a'], [0, .65, 0, .5, .05, .05, '#c89a5a'], [0, 1, 0, .5, .05, .05, '#c89a5a']],
+    chair: [[0, .4, 0, .5, .06, .5, '#a8783a'], [0, .46, -.22, .5, .5, .06, '#a8783a'], [-.2, 0, -.2, .06, .4, .06, '#8a5a2b'], [.2, 0, -.2, .06, .4, .06, '#8a5a2b'], [-.2, 0, .2, .06, .4, .06, '#8a5a2b'], [.2, 0, .2, .06, .4, .06, '#8a5a2b']],
+    table: [[0, .5, 0, 1, .06, .6, '#8a5a2b'], [-.45, 0, -.25, .06, .5, .06, '#6a3b1a'], [.45, 0, -.25, .06, .5, .06, '#6a3b1a'], [-.45, 0, .25, .06, .5, .06, '#6a3b1a'], [.45, 0, .25, .06, .5, .06, '#6a3b1a']],
+    cabinet: [[0, 0, 0, .6, .9, .4, '#7a4a24'], [0, .1, .21, .02, .7, .02, '#222'], [-.08, .45, .22, .04, .1, .03, '#F9B642'], [.08, .45, .22, .04, .1, .03, '#F9B642']],
+    hinge: [[0, 0, 0, .6, .6, .06, '#8a9096'], [0, .25, .05, .14, .14, .08, '#F9B642', .6]],
+    lamp: [[0, 0, 0, .05, .5, .05, '#555'], [0, .5, 0, .3, .25, .3, '#fff3a0', 1]],
+    switch: [[0, 0, 0, .35, .5, .06, '#e8e8e8'], [0, .2, .05, .1, .2, .05, '#4cd08a', .7]],
+    outlet: [[0, 0, 0, .4, .4, .06, '#e8e8e8'], [-.08, .15, .05, .04, .1, .03, '#222'], [.08, .15, .05, .04, .1, .03, '#222']],
+    room: [[0, 0, 0, .9, .6, .6, '#e3cfa8'], [0, .6, 0, 1, .06, .7, '#b02a22'], [0, .1, .31, .2, .3, .02, '#fff3a0', .8]],
+    toolbox: [[0, 0, 0, .6, .3, .3, '#b02a22'], [0, .3, 0, .3, .05, .05, '#222']],
+    bird: [[0, 0, 0, .4, .4, .4, '#c89a5a'], [0, .4, 0, .5, .06, .5, '#b02a22'], [0, .15, .21, .1, .1, .02, '#222']],
+    shelf: [[0, 0, 0, .7, .9, .3, '#7a4a24'], [0, .3, .02, .66, .04, .28, '#c89a5a'], [0, .6, .02, .66, .04, .28, '#c89a5a'], [-.2, .34, .05, .15, .22, .1, '#4a6a8a'], [.15, .64, .05, .2, .2, .1, '#F9B642']],
+    gate: [[-.4, 0, 0, .06, .9, .06, '#6a6f75'], [.4, 0, 0, .06, .9, .06, '#6a6f75'], [0, .84, 0, .86, .06, .06, '#6a6f75'], [0, .4, 0, .86, .06, .06, '#6a6f75'], [-.2, 0, 0, .05, .84, .05, '#a8783a'], [0, 0, 0, .05, .84, .05, '#a8783a'], [.2, 0, 0, .05, .84, .05, '#a8783a']],
+    plank: [[0, 0, 0, 1.1, .06, .3, '#c89a5a']]
+};
+
+function stBoxes(w) {
+    const L = C[w.id].L[w.n], th = LAB[w.id], b = [], door = L.g === 'door';
+    bx(b, 15.9, 0, 6, .25, 2.4, 1.6, '#3a2210');
+    if (w.finished)
+        bx(b, 15.92, 0, 6, .1, 2.15, 1.2, '#fff7d0', 1);
+    else {
+        bx(b, 15.82, 0, 6, .14, 2.15, 1.2, '#6a4a2a');
+        if (door)
+            for (let i = 0; i < 3; i++)
+                bx(b, 15.68, .45 + i * .6, 6, .1, .18, 1.6, th.blk, w.id === 'elec' ? .6 : 0);
+    }
+    if (!door) {
+        bx(b, 12.5, .85, 6, 2.1, .1, .9, '#c89a5a');
+        bx(b, 12.5, 0, 6, 2, .85, .8, '#6a4a2a');
+        bx(b, 11.6, .95, 5.7, .2, .2, .25, '#444');
+        if (w.finished)
+            BLT[L.g].forEach(o => bx(b, 12.5 + o[0], .95 + o[1], 6 + o[2], o[3], o[4], o[5], o[6], o[7] || 0));
+    }
+    return b;
+}
+
+function buildLab(id, n) {
+    const L = C[id].L[n], th = LAB[id], door = L.g === 'door', ids = [...new Set([...L.st.map(s => s[1]), ...L.x])];
+    const w = newW('room', 16, 12, th.wall, th.floor, th.pat, [[4, 2.8, 3], [8, 2.8, 9], [12, 2.8, 4]]);
+    w.id = id;
+    w.n = n;
+    w.step = 0;
+    w.finished = false;
+    w.running = false;
+    w.time = 0;
+    w.reveal = false;
+    w.srch = null;
+    windows(w, [3, 8, 13]);
+    bx(w.deco, 8, 2.2, .1, .5, .5, .06, '#fff8e8');
+    DEC[id](w);
+    w.p.x = 2;
+    w.p.z = 6;
+    w.p.yaw = Math.PI / 2;
+    if (door)
+        ent(w, { k: 'st' }, 15.5, 16, 0, 2.4, 5.2, 6.8);
+    else {
+        sol(w, 11.4, 13.6, 5.5, 6.5);
+        ent(w, { k: 'st' }, 11.4, 13.6, 0, 1, 5.5, 6.5);
+    }
+    const tries = [];
+    for (let i = 0; i < ids.length + 4; i++)
+        for (let t = 0; t < 400; t++) {
+            const kk = Object.keys(FD)[rnd() * 8 | 0], m = Math.max(.5, .95 - t * .002), x = 3 + rnd() * 9.3, z = 1.3 + rnd() * 9.4, dm = FD[kk], r = Math.max(dm[0], dm[2]) / 2;
+            if (!w.solid.some(s => x + r + m > s.x0 && x - r - m < s.x1 && z + r + m > s.z0 && z - r - m < s.z1) && Math.hypot(x - 2, z - 6) > 2) {
+                const f = addF(w, kk, x, z, rnd() * 4 | 0, th.fc[rnd() * th.fc.length | 0]);
+                bx(w.fx, x, .01, z, f.x1 - f.x0 + .4, .01, f.z1 - f.z0 + .4, '#000', 0, 0, .3);
+                tries.push(f);
+                break;
+            }
+        }
+    const order = tries.slice().sort(() => rnd() - .5);
+    ids.forEach((t, i) => { if (order[i]) order[i].tool = t; });
+    return w;
+}
+
+function enterHub() {
+    world = buildHub();
+    bag = [];
+    bagSel = 0;
+    closeUI();
+}
+
+function enterRoom(id, n) {
+    world = buildLab(id, n);
+    bag = [];
+    bagSel = 0;
+    ac();
+    const L = C[id].L[n], th = LAB[id];
+    talk(['LEVEL ' + L.t, 'Welcome to the ' + th.name + '. ' + L.s, 'Mission: ' + mission(L) + '.', 'Look around, search the furniture with E, and use the tools in the right order at the ' + (L.g === 'door' ? 'blocked door' : 'workbench') + '.', 'Stars: under 1:30 = 3, under 2:30 = 2, under 3:30 = 1. The timer starts when you press GOT IT!'], 'MISSION BRIEFING', C[id].ic, () => { world.running = true; closeUI(); });
 }
 
 /* ---------- Screens ---------- */
-const OVER_GAME = ['game', 'talk', 'tool', 'ask', 'comp', 'result', 'pause'];
+const OVER_GAME = ['game', 'talk', 'tool', 'ask', 'comp', 'result', 'power', 'pause'];
 
 function showScreen(name) {
     document.querySelectorAll('.screen').forEach(s => {
@@ -189,14 +660,16 @@ function showScreen(name) {
     });
     $('game-screen').classList.toggle('hidden', !OVER_GAME.includes(name));
     if (name === 'menu')
-        $('menu-stats').textContent = 'LEVELS ' + total() + ' / 24  |  ' + V.xp + ' XP';
+        $('menu-stats').textContent = 'LEVELS ' + total() + ' / 24  |  ' + V.stars + ' STARS';
     if (name === 'progress')
         renderProgress();
     if (name === 'how')
         snapPics();
 }
-const openUI = name => { S = 'ui'; showScreen(name); };
-const closeUI = () => { S = 'play'; showScreen('game'); };
+
+function lock() { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (err) { } }
+const openUI = name => { S = 'ui'; if (document.exitPointerLock) document.exitPointerLock(); showScreen(name); };
+const closeUI = () => { S = 'play'; showScreen('game'); lock(); };
 let talkL = [], talkI = 0, talkDone = null;
 
 function talk(lines, who, face, done) {
@@ -215,167 +688,50 @@ function renderTalk() {
     $('talk-next').textContent = talkI < talkL.length - 1 ? 'NEXT' : 'GOT IT!';
 }
 
-function toast(msg) { $('toast').textContent = msg; toastT = 2; }
+function toast(msg) { $('toast').textContent = msg; toastT = 2.5; }
 
-/* ---------- Worlds ---------- */
+/* ---------- Interaction ---------- */
 
-/* Pre-renders the floor, walls, windows and rug once so the game stays smooth. */
-
-function bake(hub, w, h) {
-    const c = document.createElement('canvas'), g = c.getContext('2d');
-    c.width = w;
-    c.height = h;
-    if (hub) {
-        for (let y = 0; y < h; y += 70)
-            for (let x = 0; x < w; x += 70) {
-                g.fillStyle = (x + y) / 70 % 2 ? '#17384f' : '#1b4260';
-                g.fillRect(x, y, 70, 70);
-            }
-        g.fillStyle = '#0b2030';
-        g.fillRect(0, 0, w, 100);
-        g.fillStyle = 'rgba(226,75,22,.35)';
-        g.fillRect(w / 2 - 70, 100, 140, h);
-        g.fillStyle = '#F9B642';
-        g.fillRect(0, 96, w, 4);
-    }
-    else {
-        for (let y = 90, r = 0; y < h; y += 36, r++) {
-            g.fillStyle = r % 2 ? '#4b3322' : '#47301f';
-            g.fillRect(0, y, w, 36);
-            g.fillStyle = 'rgba(0,0,0,.28)';
-            g.fillRect(0, y, w, 2);
-            for (let x = (r * 173) % 260; x < w; x += 260 + (r * 37) % 90)
-                g.fillRect(x, y, 2, 36);
+function rayHit(b, o, d) {
+    let t0 = 0, t1 = 99;
+    for (const [mn, mx, oo, dd] of [[b.x0, b.x1, o[0], d[0]], [b.y0, b.y1, o[1], d[1]], [b.z0, b.z1, o[2], d[2]]]) {
+        if (Math.abs(dd) < 1e-6) {
+            if (oo < mn || oo > mx)
+                return -1;
         }
-        g.fillStyle = '#2e1d17';
-        g.fillRect(0, 0, w, 90);
-        g.fillStyle = '#3a2419';
-        g.fillRect(0, 50, w, 40);
-        g.fillStyle = '#1a0d09';
-        g.fillRect(0, 86, w, 6);
-        [200, 620, 1040].forEach(x => {
-            g.fillStyle = '#0e3550';
-            g.fillRect(x, 12, 120, 52);
-            g.fillStyle = '#5a3a22';
-            g.fillRect(x + 58, 12, 4, 52);
-            g.strokeStyle = '#5a3a22';
-            g.lineWidth = 4;
-            g.strokeRect(x, 12, 120, 52);
-            g.fillStyle = 'rgba(249,182,66,.07)';
-            g.beginPath();
-            g.moveTo(x, 64);
-            g.lineTo(x + 120, 64);
-            g.lineTo(x + 260, 420);
-            g.lineTo(x + 60, 420);
-            g.fill();
-        });
-        g.fillStyle = '#5a1a22';
-        g.fillRect(w / 2 - 260, h / 2 - 130, 520, 290);
-        g.strokeStyle = '#F9B642';
-        g.lineWidth = 4;
-        g.strokeRect(w / 2 - 245, h / 2 - 115, 490, 260);
-    }
-    return c;
-}
-
-function rect(k, x, y) { const f = F[k]; return { k, x, y, w: f[0], h: f[1], done: false, tool: null }; }
-
-function enterHub() {
-    const solid = [rect('plant', 40, 140), rect('plant', HW - 80, 140), rect('bench', 300, 330), rect('bench', 800, 330), rect('plant', 60, HH - 100), rect('plant', HW - 100, HH - 100), rect('bench', 480, 600)];
-    world = { k: 'hub', w: HW, h: HH, p: { x: 600, y: 520, vx: 0, vy: 0, face: 1, wt: 0 }, npc: { x: 950, y: 500 }, solid, floor: bake(true, HW, HH) };
-    bag = [];
-    bagSel = 0;
-    snapCam();
-    closeUI();
-}
-
-function buildRoom(id, n) {
-    const L = C[id].L[n], G0 = G[L.g], door = L.g === 'door', ids = [...new Set([...L.st.map(s => s[1]), ...L.x])];
-    const st = door ? { x: RW - 50, y: 360, w: 50, h: 130 } : { x: RW - 280, y: 380, w: 150, h: 80 };
-    const solid = [], types = Object.keys(F).filter(k => k !== 'plant' && k !== 'bench');
-    if (!door)
-        solid.push({ ...st, bench: true });
-    const free = (x, y, w, h) => !solid.some(r => x < r.x + r.w + 30 && x + w > r.x - 30 && y < r.y + r.h + 30 && y + h > r.y - 30) && Math.hypot(x + w / 2 - 110, y + h / 2 - 430) > 150;
-    for (let i = 0; i < ids.length + 4; i++) {
-        for (let tries = 0; tries < 80; tries++) {
-            const f = rect(types[rnd() * types.length | 0], 90 + rnd() * (RW - 520), 130 + rnd() * (RH - 280));
-            if (free(f.x, f.y, f.w, f.h)) {
-                f.tool = ids[i] || null;
-                solid.push(f);
-                break;
-            }
+        else {
+            let a = (mn - oo) / dd, c = (mx - oo) / dd;
+            if (a > c)
+                [a, c] = [c, a];
+            t0 = Math.max(t0, a);
+            t1 = Math.min(t1, c);
+            if (t0 > t1)
+                return -1;
         }
     }
-    const missing = ids.filter(t => !solid.some(f => f.tool === t));
-    missing.forEach(t => { const f = solid.find(f => !f.tool && !f.bench); if (f) f.tool = t; });
-    return { k: 'room', w: RW, h: RH, id, n, step: 0, finished: false, p: { x: 110, y: 430, vx: 0, vy: 0, face: 1, wt: 0 }, st, solid, floor: bake(false, RW, RH) };
+    return t0;
 }
 
-function enterRoom(id, n) {
-    world = buildRoom(id, n);
-    bag = [];
-    bagSel = 0;
-    snapCam();
-    ac();
-    const L = C[id].L[n];
-    talk(['LEVEL ' + L.t, L.s, 'Mission: ' + G[L.g][1] + '.', 'Search the furniture (E) to find the tools, then use them in the right order at the ' + (L.g === 'door' ? 'blocked exit' : 'workbench') + '.'], 'MISSION BRIEFING', C[id].ic, closeUI);
-}
-
-/* ---------- Movement, interaction ---------- */
-const viewW = () => W / Z, viewH = () => H / Z;
-
-function snapCam() {
-    cam.x = world.p.x - viewW() / 2;
-    cam.y = world.p.y - viewH() / 2;
-    clampCam();
-}
-
-function clampCam() {
-    const vw = viewW(), vh = viewH();
-    cam.x = vw >= world.w ? (world.w - vw) / 2 : Math.min(world.w - vw, Math.max(0, cam.x));
-    cam.y = vh >= world.h ? (world.h - vh) / 2 : Math.min(world.h - vh, Math.max(0, cam.y));
-}
-
-function hit(x, y) { return world.solid.some(r => x + 11 > r.x && x - 11 < r.x + r.w && y > r.y + r.h * .35 && y - 10 < r.y + r.h); }
-function gap(r, x, y) { return Math.hypot(Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.y - y, 0, y - r.y - r.h)); }
-
-/* The closest thing the player can interact with right now. */
+/* The thing the player is looking at, within reach. */
 
 function target() {
-    const w = world, p = w.p;
-    if (w.k === 'hub') {
-        if (Math.hypot(p.x - w.npc.x, p.y - w.npc.y) < 90)
-            return { k: 'npc' };
-        const d = DOORS.find(d => p.y < 170 && Math.abs(p.x - (d.x + 75)) < 90);
-        return d ? { k: 'door', d } : null;
-    }
-    let best = null, bd = 56;
-    w.solid.forEach(f => {
-        const d = gap(f, p.x, p.y);
-        if (d < bd && (f.tool !== undefined) && !f.bench) {
-            bd = d;
-            best = { k: 'f', f };
-        }
-    });
-    if (!best && gap(w.st, p.x, p.y) < 70)
-        best = { k: 'st' };
+    let best = null, bd = 3.2;
+    world.ints.forEach(b => { const t = rayHit(b, eye, fwd); if (t >= 0 && t < bd) { bd = t; best = b; } });
     return best;
 }
 
 function act() {
-    if (S !== 'play' || world.srch)
-        return;
-    const t = target();
-    if (!t)
+    const t = world.tg;
+    if (S !== 'play' || world.srch || !t)
         return;
     if (t.k === 'npc')
         talk(COACH, 'COACH VOLT', '🧑‍🏫', closeUI);
     else if (t.k === 'door')
-        chooseComp(t.d.id);
+        chooseComp(t.id);
     else if (t.k === 'st')
         ask();
     else if (t.f.done)
-        toast('You already searched this ' + F[t.f.k][3] + '.');
+        toast('You already searched this ' + FD[t.f.k][3] + '.');
     else
         world.srch = { f: t.f, t: 0 };
 }
@@ -404,14 +760,14 @@ function chooseComp(id) {
     $('comp-title').textContent = c.ic + ' ' + c.n.toUpperCase();
     if (!unlocked(id)) {
         $('comp-sub').textContent = 'LOCKED';
-        $('comp-msg').textContent = 'Complete all 6 Woodworking levels to unlock this competency.';
+        $('comp-msg').textContent = 'Complete all 6 Woodworking levels to unlock this laboratory.';
         $('comp-levels').innerHTML = '';
     }
     else {
-        $('comp-sub').textContent = 'CHOOSE A LEVEL';
+        $('comp-sub').textContent = LAB[id].name.toUpperCase();
         $('comp-msg').textContent = 'Levels go from basic to advanced and unlock one after another.';
         $('comp-levels').innerHTML = c.L.map((l, i) => '<button data-id="' + id + '" data-l="' + i + '"' + (i > V.prog[id] ? ' disabled' : '') + '><span>' +
-            (i < V.prog[id] ? '✅' : i > V.prog[id] ? '🔒' : G[l.g][0] === 'table' ? '▶️' : G[l.g][0]) + '</span>' + l.t + '</button>').join('');
+            (i < V.prog[id] ? '✅' : i > V.prog[id] ? '🔒' : '▶️') + '</span>' + l.t + (i < V.prog[id] ? '<small>' + starTxt(V.best[id][i] || 0) + '</small>' : '') + '</button>').join('');
     }
     openUI('comp');
 }
@@ -437,7 +793,6 @@ function answer(id) {
         return;
     }
     SFX.good();
-    V.xp += 10;
     world.step++;
     if (world.step >= L.st.length)
         win();
@@ -446,18 +801,23 @@ function answer(id) {
 }
 
 function win() {
-    const id = world.id, n = world.n, L = C[id].L[n], first = V.prog[id] <= n, before = earned();
+    const id = world.id, n = world.n, L = C[id].L[n], first = V.prog[id] <= n, before = earned(), t = world.time, s = starsFor(t), prev = V.best[id][n] || 0, gain = Math.max(0, s - prev);
     world.finished = true;
+    world.running = false;
     if (first)
         V.prog[id] = n + 1;
-    V.xp += 30;
+    V.best[id][n] = Math.max(prev, s);
+    V.stars += gain;
     save();
     const fresh = earned().filter(a => !before.includes(a));
-    let html = '<p>+' + (L.st.length * 10 + 30) + ' XP  |  Total ' + V.xp + ' XP</p><p>' + C[id].n + ': ' + Math.min(6, V.prog[id]) + ' / 6 levels complete</p>';
+    let html = '<p>Time: ' + fmt(t) + '  |  ' + (s ? s + ' star' + (s > 1 ? 's' : '') + ' earned' : 'No stars this time. You still passed!') + '</p>' +
+        '<p>New stars banked: +' + gain + '  |  Balance: ' + V.stars + '</p><p>' + C[id].n + ': ' + Math.min(6, V.prog[id]) + ' / 6 levels complete</p>' +
+        '<p class="hint">3 stars under 1:30, 2 under 2:30, 1 under 3:30. Replay to improve!</p>';
     if (id === 'wood' && V.prog.wood >= 6 && first)
         html += '<p class="subtitle">UNLOCKED: WELDING, ELECTRICAL INSTALLATIONS AND PROJECT MAKING!</p>';
     fresh.forEach(a => html += '<p class="subtitle">ACHIEVEMENT: ' + a.toUpperCase() + '</p>');
     $('res-title').textContent = L.t + ' - ' + G[L.g][1] + ' complete';
+    $('res-stars').textContent = starTxt(s);
     $('res-text').innerHTML = html;
     $('res-next').classList.toggle('hidden', n >= 5);
     $('res-next').onclick = () => enterRoom(id, n + 1);
@@ -465,10 +825,50 @@ function win() {
     openUI('result');
 }
 
+/* ---------- Power-ups ---------- */
+
+function renderPower() {
+    $('power-bal').textContent = V.stars;
+    $('hint-btn').disabled = V.stars < 1;
+    $('reveal-btn').disabled = V.stars < 5 && !world.reveal;
+}
+
+function buyHint() {
+    if (V.stars < 1)
+        return;
+    const L = C[world.id].L[world.n], s = L.st[Math.min(world.step, L.st.length - 1)], t = s[1];
+    V.stars--;
+    save();
+    let msg;
+    if (bag.includes(t))
+        msg = 'Hint: you already carry the ' + T[t][1] + '. Use it at the ' + (L.g === 'door' ? 'blocked door' : 'workbench') + '.';
+    else {
+        const f = world.fur.find(f => f.tool === t && !f.done);
+        msg = 'Hint: the next tool is the ' + T[t][1] + '. Search a ' + FD[f.k][3] + ' in the ' + (f.z < 4 ? 'north' : f.z > 8 ? 'south' : 'middle') + (f.x < 6 ? ' west' : f.x > 10 ? ' east' : ' center') + ' of the lab.';
+    }
+    $('power-msg').textContent = msg;
+    renderPower();
+}
+
+function buyReveal() {
+    if (!world.reveal) {
+        if (V.stars < 5)
+            return;
+        V.stars -= 5;
+        world.reveal = true;
+        save();
+    }
+    const L = C[world.id].L[world.n];
+    $('power-msg').textContent = 'Revealed! Furniture hiding tools you still need now glows gold. Follow the steps in order:';
+    $('power-info').innerHTML = L.st.map((s, i) => '<p>' + (i + 1) + '. ' + s[0] + ' &rarr; ' + T[s[1]][0] + ' <b>' + T[s[1]][1] + '</b>' + (i < world.step ? ' &#10003;' : '') + '</p>').join('');
+    renderPower();
+}
+
 function toMenu() {
     save();
     S = 'menu';
     world = null;
+    oc.clearRect(0, 0, W, H);
     showScreen('menu');
 }
 
@@ -480,329 +880,169 @@ function togglePause() {
     else if (S === 'paused') {
         S = 'play';
         showScreen('game');
+        lock();
     }
 }
 
-/* ---------- Drawing ---------- */
+/* ---------- HUD, overlay, minimap ---------- */
 
-function furn(g, f, hl) {
-    const { x, y, w, h, k } = f, r = (a, b, c, d, col) => { g.fillStyle = col; g.fillRect(x + a, y + b, c, d); };
-    g.fillStyle = 'rgba(0,0,0,.35)';
-    g.fillRect(x + 5, y + h - 6, w, 12);
-    const col = F[k][2];
-    if (k === 'barrel') {
-        g.fillStyle = col;
-        g.fillRect(x, y + 6, w, h - 6);
-        g.beginPath();
-        g.ellipse(x + w / 2, y + 7, w / 2, 8, 0, 0, 7);
-        g.fill();
-        r(0, 18, w, 4, '#2a1a0c');
-        r(0, h - 18, w, 4, '#2a1a0c');
-        g.fillStyle = '#3b2610';
-        g.beginPath();
-        g.ellipse(x + w / 2, y + 7, w / 2 - 5, 5, 0, 0, 7);
-        g.fill();
-    }
-    else if (k === 'plant') {
-        r(8, h - 22, 24, 22, '#8a4a2a');
-        g.fillStyle = col;
-        g.beginPath();
-        g.arc(x + 20, y + 22, 20, 0, 7);
-        g.fill();
-        g.fillStyle = '#3d9b6c';
-        g.beginPath();
-        g.arc(x + 14, y + 16, 10, 0, 7);
-        g.fill();
-    }
-    else {
-        r(0, 0, w, h, col);
-        r(0, 0, w, 7, 'rgba(255,255,255,.18)');
-        r(0, h - 8, w, 8, 'rgba(0,0,0,.3)');
-        if (k === 'cabinet' || k === 'locker') {
-            r(w / 2 - 1, 8, 2, h - 16, 'rgba(0,0,0,.4)');
-            r(w / 2 - 9, h / 2, 5, 12, '#F9B642');
-            r(w / 2 + 4, h / 2, 5, 12, '#F9B642');
-            if (k === 'locker')
-                for (let i = 0; i < 4; i++)
-                    r(8, 12 + i * 5, w - 16, 2, 'rgba(0,0,0,.45)');
-        }
-        else if (k === 'crate') {
-            r(0, 0, 6, h, 'rgba(0,0,0,.35)');
-            r(w - 6, 0, 6, h, 'rgba(0,0,0,.35)');
-            r(0, h / 2 - 3, w, 6, 'rgba(0,0,0,.3)');
-        }
-        else if (k === 'shelf')
-            for (let i = 1; i < 3; i++) {
-                r(4, i * h / 3, w - 8, 4, 'rgba(0,0,0,.45)');
-                r(10 + i * 8, i * h / 3 - 14, 14, 14, '#b4863c');
-                r(50 + i * 8, i * h / 3 - 10, 10, 10, '#4a6a8a');
-            }
-        else if (k === 'toolbox') {
-            r(w / 2 - 14, -8, 28, 8, '#222');
-            r(w / 2 - 5, 12, 10, 8, '#F9B642');
-            r(0, h / 2, w, 3, 'rgba(0,0,0,.4)');
-        }
-        else if (k === 'desk') {
-            r(6, 14, 34, 30, 'rgba(0,0,0,.28)');
-            r(w - 40, 14, 34, 30, 'rgba(0,0,0,.28)');
-            r(20, 26, 6, 5, '#F9B642');
-            r(w - 26, 26, 6, 5, '#F9B642');
-        }
-        else if (k === 'chest') {
-            r(0, 14, w, 3, 'rgba(0,0,0,.5)');
-            r(w / 2 - 6, 12, 12, 12, '#F9B642');
-        }
-        else if (k === 'bench')
-            r(6, h - 14, 8, 14, 'rgba(0,0,0,.4)');
-    }
-    if (f.done) {
-        g.fillStyle = 'rgba(0,0,0,.35)';
-        g.fillRect(x, y, w, h);
-        g.fillStyle = '#4cd08a';
-        g.font = 'bold 18px Arial';
-        g.textAlign = 'center';
-        g.fillText('✔', x + w / 2, y + h / 2 + 6);
-    }
-    if (hl) {
-        g.strokeStyle = '#F9B642';
-        g.lineWidth = 3;
-        g.strokeRect(x - 3, y - 3, w + 6, h + 6);
-    }
+function labelsOf(w) {
+    if (w.k === 'hub')
+        return [['WELCOME TO THE V.O.L.T.S. CLASSROOM', 9, 2.75, .2, '#F9B642'], ['COACH VOLT', 9, 2.05, 1.8, '#fff'],
+            ...HUBDOORS.map((x, i) => [(unlocked(ORDER[i]) ? '' : '🔒 ') + C[ORDER[i]].n.toUpperCase(), x, 2.65, .4, unlocked(ORDER[i]) ? '#F9B642' : '#999'])];
+    const door = C[w.id].L[w.n].g === 'door';
+    return door ? [['EXIT DOOR', 15.7, 2.65, 6, '#F9B642']] : [['WORKBENCH', 12.5, 1.9, 6, '#F9B642'], ['EXIT', 15.7, 2.65, 6, w.finished ? '#4cd08a' : '#999']];
 }
 
-function drawTable(g, x, y, s) {
-    g.fillStyle = '#8a5a2b';
-    g.fillRect(x - 34 * s, y - 14 * s, 68 * s, 12 * s);
-    g.fillStyle = '#5b3a1e';
-    g.fillRect(x - 30 * s, y - 2 * s, 8 * s, 26 * s);
-    g.fillRect(x + 22 * s, y - 2 * s, 8 * s, 26 * s);
-}
-
-function station(g, w, now) {
-    const L = C[w.id].L[w.n], ic = G[L.g], s = w.st;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    if (L.g === 'door') {
-        g.fillStyle = '#1a0d09';
-        g.fillRect(s.x, s.y, s.w, s.h);
-        g.fillStyle = w.finished ? '#000' : '#6a3a1a';
-        g.fillRect(s.x + 6, s.y + 6, s.w - 6, s.h - 12);
-        g.font = '40px serif';
-        g.fillText(w.finished ? '✅' : ic[2], s.x + 26, s.y + s.h / 2);
+function drawOverlay() {
+    oc.clearRect(0, 0, W, H);
+    if (!world)
+        return;
+    const d = W / innerWidth;
+    oc.textAlign = 'center';
+    oc.textBaseline = 'middle';
+    oc.font = 'bold ' + 13 * d + 'px Arial';
+    labelsOf(world).forEach(l => {
+        const p = proj(l[1], l[2], l[3]);
+        if (!p || p[2] > 18)
+            return;
+        const tw = oc.measureText(l[0]).width + 14 * d;
+        oc.fillStyle = 'rgba(16,4,6,.78)';
+        oc.fillRect(p[0] - tw / 2, p[1] - 11 * d, tw, 22 * d);
+        oc.fillStyle = l[4];
+        oc.fillText(l[0], p[0], p[1]);
+    });
+    if (S !== 'play')
+        return;
+    const cx0 = W / 2, cy0 = H / 2;
+    oc.strokeStyle = world.tg ? '#F9B642' : 'rgba(255,255,255,.7)';
+    oc.lineWidth = 2 * d;
+    oc.beginPath();
+    oc.arc(cx0, cy0, (world.tg ? 9 : 4) * d, 0, 7);
+    oc.stroke();
+    if (world.srch) {
+        oc.strokeStyle = '#F9B642';
+        oc.lineWidth = 5 * d;
+        oc.beginPath();
+        oc.arc(cx0, cy0, 18 * d, -1.57, -1.57 + 6.283 * world.srch.t);
+        oc.stroke();
     }
-    else {
-        g.fillStyle = 'rgba(0,0,0,.35)';
-        g.fillRect(s.x + 6, s.y + s.h - 6, s.w, 12);
-        g.fillStyle = '#7a4a24';
-        g.fillRect(s.x, s.y + 20, s.w, s.h - 20);
-        g.fillStyle = '#9a6a3a';
-        g.fillRect(s.x - 4, s.y + 12, s.w + 8, 14);
-        g.fillStyle = '#3b2610';
-        g.fillRect(s.x + 8, s.y + 40, s.w - 16, 4);
-        if (w.finished) {
-            g.fillStyle = 'rgba(76,208,138,.25)';
-            g.beginPath();
-            g.arc(s.x + s.w / 2, s.y - 10, 50, 0, 7);
-            g.fill();
-            if (ic[0] === 'table')
-                drawTable(g, s.x + s.w / 2, s.y - 22, 1.2);
-            else {
-                g.font = '56px serif';
-                g.fillText(ic[0], s.x + s.w / 2, s.y - 14);
-            }
-        }
-        else {
-            g.font = '36px serif';
-            g.fillText(ic[2], s.x + s.w / 2, s.y - 4 + Math.sin(now / 350) * 3);
-        }
-    }
-}
-
-function person(g, p) {
-    const sw = Math.sin(p.wt) * 5, r = (a, b, c, d, col) => { g.fillStyle = col; g.fillRect(Math.round(p.x + a), Math.round(p.y + b), c, d); };
-    g.fillStyle = 'rgba(0,0,0,.4)';
-    g.beginPath();
-    g.ellipse(p.x, p.y + 1, 14, 5, 0, 0, 7);
-    g.fill();
-    r(-7, -10, 5, 10 + sw, '#222');
-    r(2, -10, 5, 10 - sw, '#222');
-    r(-8, -28 + Math.abs(sw) * .3, 16, 20, '#E24B16');
-    r(-11, -26, 4, 12 + sw, '#c43d10');
-    r(7, -26, 4, 12 - sw, '#c43d10');
-    r(-7, -42, 14, 14, '#e0b08a');
-    r(-7, -43, 14, 5, '#100406');
-    r(p.face > 0 ? 2 : -5, -36, 3, 3, '#100406');
-}
-
-function scene(g, z, w, cx0, cy0, vw, vh, now) {
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.fillStyle = '#100406';
-    g.fillRect(0, 0, g.canvas.width, g.canvas.height);
-    g.setTransform(z, 0, 0, z, -cx0 * z, -cy0 * z);
-    g.drawImage(w.floor, 0, 0);
-    const hub = w.k === 'hub', tg = w === world && S === 'play' ? target() : null, L = [];
-    if (hub) {
-        DOORS.forEach(d => {
-            const c = C[d.id], u = unlocked(d.id);
-            g.fillStyle = u ? '#5a1a22' : '#333';
-            g.fillRect(d.x, 10, 150, 90);
-            g.fillStyle = '#F9B642';
-            g.fillRect(d.x, 10, 150, 4);
-            g.font = '34px serif';
-            g.textAlign = 'center';
-            g.textBaseline = 'middle';
-            g.fillText(u ? c.ic : '🔒', d.x + 75, 42);
-            g.font = 'bold 12px Arial';
-            g.fillStyle = '#fff';
-            g.fillText(c.n.toUpperCase(), d.x + 75, 82);
-            if (tg && tg.d === d) {
-                g.strokeStyle = '#F9B642';
-                g.lineWidth = 3;
-                g.strokeRect(d.x - 3, 7, 156, 96);
-            }
-        });
-        L.push([w.npc.y, () => { g.font = '46px serif'; g.textAlign = 'center'; g.fillText('🧑‍🏫', w.npc.x, w.npc.y); g.font = 'bold 13px Arial'; g.fillStyle = '#F9B642'; g.fillText('Coach Volt', w.npc.x, w.npc.y + 34); }]);
-    }
-    else
-        L.push([w.st.y + w.st.h, () => station(g, w, now)]);
-    w.solid.forEach(f => { if (!f.bench) L.push([f.y + f.h, () => furn(g, f, tg && tg.f === f)]); });
-    L.push([w.p.y, () => person(g, w.p)]);
-    L.sort((a, b) => a[0] - b[0]).forEach(o => o[1]());
-    if (w.srch) {
-        const f = w.srch.f;
-        g.fillStyle = '#000';
-        g.fillRect(f.x, f.y - 16, f.w, 8);
-        g.fillStyle = '#F9B642';
-        g.fillRect(f.x, f.y - 16, f.w * w.srch.t, 8);
-    }
-    if (tg && tg.k === 'st') {
-        g.strokeStyle = '#F9B642';
-        g.lineWidth = 3;
-        g.strokeRect(w.st.x - 3, w.st.y - 3, w.st.w + 6, w.st.h + 6);
-    }
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    const vg = g.createRadialGradient(g.canvas.width / 2, g.canvas.height / 2, g.canvas.height * .3, g.canvas.width / 2, g.canvas.height / 2, g.canvas.width * .65);
-    vg.addColorStop(0, 'rgba(8,39,57,0)');
-    vg.addColorStop(1, 'rgba(16,4,6,.7)');
-    g.fillStyle = vg;
-    g.fillRect(0, 0, g.canvas.width, g.canvas.height);
 }
 
 function drawMini() {
-    const w = world, kx = 160 / w.w, ky = 100 / w.h;
-    mc.fillStyle = w.k === 'hub' ? '#17384f' : '#47301f';
+    const w = world, kx = 160 / w.W, kz = 100 / w.D;
+    mc.fillStyle = w.k === 'hub' ? '#7a5030' : '#47301f';
     mc.fillRect(0, 0, 160, 100);
-    w.solid.forEach(f => { if (!f.bench) { mc.fillStyle = f.done ? '#4cd08a' : '#c49a5a'; mc.fillRect(f.x * kx, f.y * ky, Math.max(3, f.w * kx), Math.max(3, f.h * ky)); } });
-    if (w.k === 'room') { mc.fillStyle = '#F9B642'; mc.fillRect(w.st.x * kx, w.st.y * ky, Math.max(4, w.st.w * kx), Math.max(6, w.st.h * ky)); }
-    else DOORS.forEach(d => { mc.fillStyle = unlocked(d.id) ? '#E24B16' : '#555'; mc.fillRect(d.x * kx, 0, 150 * kx, 8); });
-    mc.strokeStyle = 'rgba(255,255,255,.6)';
-    mc.strokeRect(cam.x * kx, cam.y * ky, viewW() * kx, viewH() * ky);
+    w.ints.forEach(b => {
+        mc.fillStyle = b.k === 'f' ? (b.f.done ? '#4cd08a' : '#c49a5a') : b.k === 'st' ? '#F9B642' : b.k === 'door' ? '#E24B16' : '#fff';
+        mc.fillRect(b.x0 * kx, b.z0 * kz, Math.max(3, (b.x1 - b.x0) * kx), Math.max(3, (b.z1 - b.z0) * kz));
+    });
+    const p = w.p;
     mc.fillStyle = '#ff4d4d';
     mc.beginPath();
-    mc.arc(w.p.x * kx, w.p.y * ky, 4, 0, 7);
+    mc.arc(p.x * kx, p.z * kz, 4, 0, 7);
     mc.fill();
+    mc.strokeStyle = '#fff';
+    mc.beginPath();
+    mc.moveTo(p.x * kx, p.z * kz);
+    mc.lineTo(p.x * kx + Math.sin(p.yaw) * 12, p.z * kz - Math.cos(p.yaw) * 12);
+    mc.stroke();
 }
-
-/* The how-to pictures are real frames of the game. */
-
-function snapPics() {
-    const a = enterHubDummy(), b = buildRoom('wood', 2), c = buildRoom('wood', 2);
-    b.p.x = 600; b.p.y = 450;
-    c.p.x = RW - 340; c.p.y = 470;
-    c.solid.forEach((f, i) => { f.done = i % 2 === 0 && !f.bench; });
-    [a, b, c].forEach((w, i) => { const g = $('pic' + (i + 1)).getContext('2d'); scene(g, 320 / w.w, w, 0, 0, w.w, w.h, 0); });
-}
-
-function enterHubDummy() {
-    return { k: 'hub', w: HW, h: HH, p: { x: 600, y: 420, wt: 0, face: 1 }, npc: { x: 950, y: 500 }, solid: [rect('plant', 40, 140), rect('plant', HW - 80, 140), rect('bench', 300, 330), rect('bench', 800, 330)], floor: bake(true, HW, HH) };
-}
-
-/* ---------- HUD ---------- */
 
 function updateHud() {
-    $('hud-xp').textContent = V.xp;
+    $('hud-xp').textContent = V.stars;
     $('bag-slots').innerHTML = bag.map((id, i) => '<div class="slot' + (i === bagSel ? ' selected' : '') + '" data-i="' + i + '"><i>' + (i + 1) + '</i>' + T[id][0] + '</div>').join('');
     $('bag-details').classList.toggle('open', bagOpen);
-    const it = bag[bagSel] && T[bag[bagSel]];
+    const it = bag[bagSel] && T[bag[bagSel]], t = world.tg;
     $('bag-desc').textContent = it ? it[1] + ': ' + it[2] + ' Used for: ' + it[3] : 'Your bag is empty. Search furniture to find tools.';
-    const t = S === 'play' ? target() : null;
     let hint = '';
     if (world.k === 'hub') {
-        $('hud-comp').textContent = 'HUB';
+        $('hud-comp').textContent = 'CLASSROOM';
         $('hud-level').textContent = '-';
-        $('hud-tools').textContent = '-';
-        $('mission-goal').textContent = 'Pick a competency';
+        $('hud-time').textContent = '-';
+        $('mission-goal').textContent = 'Pick a laboratory';
         $('mission-steps').textContent = 'Woodworking comes first.';
-        hint = t ? (t.k === 'npc' ? 'Press E to talk to Coach Volt' : 'Press E: ' + C[t.d.id].n + (unlocked(t.d.id) ? '' : ' (locked)')) : '';
+        hint = t ? (t.k === 'npc' ? 'Press E to talk to Coach Volt' : 'Press E: ' + C[t.id].n + (unlocked(t.id) ? '' : ' (locked)')) : '';
     }
     else {
-        const L = C[world.id].L[world.n], found = world.solid.filter(f => f.done).length, n = world.solid.filter(f => !f.bench).length;
+        const L = C[world.id].L[world.n], n = world.fur.length, found = world.fur.filter(f => f.done).length;
         $('hud-comp').textContent = C[world.id].n.toUpperCase();
         $('hud-level').textContent = L.t.slice(0, 3);
-        $('hud-tools').textContent = bag.length;
-        $('mission-goal').textContent = G[L.g][1];
+        $('hud-time').textContent = fmt(world.time) + ' ' + starTxt(starsFor(world.time));
+        $('mission-goal').textContent = mission(L);
         $('mission-steps').textContent = 'Steps done: ' + world.step + ' / ' + L.st.length + '  |  Searched: ' + found + ' / ' + n;
-        hint = t ? (t.k === 'st' ? 'Press E to use the ' + (L.g === 'door' ? 'exit' : 'workbench') : t.f.done ? 'Already searched' : 'Press E to search the ' + F[t.f.k][3]) : 'Search the furniture for tools';
+        hint = t ? (t.k === 'st' ? 'Press E to use the ' + (L.g === 'door' ? 'door' : 'workbench') : t.f.done ? 'Already searched' : 'Press E to search the ' + FD[t.f.k][3]) : '';
     }
-    $('hint').textContent = hint;
+    $('hint').textContent = hint || (locked ? '' : 'Click the game to look with the mouse, or use the arrow keys');
 }
 
 function renderProgress() {
-    $('prog-xp').textContent = 'Total XP: ' + V.xp + '  |  Levels complete: ' + total() + ' / 24';
+    $('prog-xp').textContent = 'Stars banked: ' + V.stars + '  |  Levels complete: ' + total() + ' / 24';
     $('prog-list').innerHTML = ORDER.map(id => '<div class="row' + (unlocked(id) ? '' : ' off') + '"><span>' + C[id].ic + '</span><b>' + C[id].n + '</b><div class="bar"><div style="width:' +
         Math.min(6, V.prog[id]) / 6 * 100 + '%"></div></div><small>' + (unlocked(id) ? Math.min(6, V.prog[id]) + ' / 6' : 'LOCKED') + '</small></div>').join('');
     const got = earned();
     $('ach-list').innerHTML = ACH.map(a => '<div class="row' + (got.includes(a[0]) ? ' got' : ' off') + '"><span>' + (got.includes(a[0]) ? '🏅' : '🔒') + '</span><b>' + a[0] + '</b><small>' + a[1] + '</small></div>').join('');
 }
 
+/* The how-to pictures are real frames of the 3D game. */
+
+function snapPics() {
+    const hub = buildHub(), lab = buildLab('wood', 2), lab2 = buildLab('wood', 2), sw = Math.min(cv.width, cv.height * 1.6), sh = sw / 1.6;
+    lab2.p.x = 10;
+    [[hub, [9, 1.65, 9.2], [0, -.02, -1]], [lab, [2, 1.65, 6], [1, -.1, 0]], [lab2, [10, 1.65, 6], [1, -.15, 0]]].forEach(([w, e, f], i) => {
+        render(w, e, norm(f), null);
+        const g = $('pic' + (i + 1)).getContext('2d');
+        g.drawImage(cv, (cv.width - sw) / 2, (cv.height - sh) / 2, sw, sh, 0, 0, 320, 200);
+    });
+}
+
 /* ---------- Loop, input, setup ---------- */
 
 function resize() {
     const d = devicePixelRatio || 1;
-    W = cv.width = innerWidth * d;
-    H = cv.height = innerHeight * d;
-    Z = Math.min(W, H * 1.6) / 1000;
-    if (world)
-        clampCam();
+    W = cv.width = ov.width = Math.floor(innerWidth * d);
+    H = cv.height = ov.height = Math.floor(innerHeight * d);
 }
 let last = performance.now();
 
+function blocked(x, z) { const r = .3; return world.solid.some(s => x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < s.z1 + r); }
+
 function update(dt) {
-    const w = world, p = w.p, mx = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0), my = (K.KeyS || K.ArrowDown ? 1 : 0) - (K.KeyW || K.ArrowUp ? 1 : 0), n = Math.hypot(mx, my) || 1;
+    const w = world, p = w.p;
     if (S === 'play') {
-        const k = Math.min(1, dt * 12);
-        p.vx += (mx / n * 210 - p.vx) * k;
-        p.vy += (my / n * 210 - p.vy) * k;
-        const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt;
-        if (!hit(nx, p.y))
-            p.x = nx;
-        else
-            p.vx = 0;
-        if (!hit(p.x, ny))
-            p.y = ny;
-        else
-            p.vy = 0;
-        p.x = Math.min(w.w - 30, Math.max(30, p.x));
-        p.y = Math.min(w.h - 20, Math.max(w.k === 'hub' ? 120 : 110, p.y));
-        if (Math.abs(p.vx) > 8)
-            p.face = p.vx > 0 ? 1 : -1;
-        const moving = Math.hypot(p.vx, p.vy) > 30;
-        p.wt = moving ? p.wt + dt * 12 : 0;
-        if (w.srch) {
-            if (moving || gap(w.srch.f, p.x, p.y) > 64)
-                w.srch = null;
-            else {
-                w.srch.t += dt / .8;
-                if (Math.random() < dt * 14)
-                    SFX.rustle();
-                if (w.srch.t >= 1)
-                    finishSearch();
-            }
+        if (K.ArrowLeft) p.yaw -= 1.8 * dt;
+        if (K.ArrowRight) p.yaw += 1.8 * dt;
+        if (K.ArrowUp) p.pitch = Math.min(1.2, p.pitch + 1.4 * dt);
+        if (K.ArrowDown) p.pitch = Math.max(-1.2, p.pitch - 1.4 * dt);
+        const mx = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0), mz = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0), n = Math.hypot(mx, mz) || 1, sp = 3.4, k = Math.min(1, dt * 10);
+        const fx = Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = Math.sin(p.yaw);
+        p.vx += ((fx * mz + rx * mx) / n * sp - p.vx) * k;
+        p.vz += ((fz * mz + rz * mx) / n * sp - p.vz) * k;
+        const nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
+        if (!blocked(nx, p.z)) p.x = nx; else p.vx = 0;
+        if (!blocked(p.x, nz)) p.z = nz; else p.vz = 0;
+        p.x = Math.min(w.W - .5, Math.max(.5, p.x));
+        p.z = Math.min(w.D - .5, Math.max(.5, p.z));
+        const mv = Math.hypot(p.vx, p.vz);
+        p.bob += mv * dt * 2.4;
+        w.moving = mv > .6;
+    }
+    eye = [p.x, 1.65 + (w.moving ? Math.sin(p.bob) * .035 : 0), p.z];
+    fwd = [Math.sin(p.yaw) * Math.cos(p.pitch), Math.sin(p.pitch), -Math.cos(p.yaw) * Math.cos(p.pitch)];
+    w.tg = S === 'play' ? target() : null;
+    if (w.srch) {
+        if (w.moving || !w.tg || w.tg.f !== w.srch.f)
+            w.srch = null;
+        else {
+            w.srch.t += dt / .85;
+            if (rnd() < dt * 12)
+                SFX.rustle();
+            if (w.srch.t >= 1)
+                finishSearch();
         }
     }
-    cam.x += (p.x - viewW() / 2 - cam.x) * Math.min(1, dt * 6);
-    cam.y += (p.y - viewH() / 2 - cam.y) * Math.min(1, dt * 6);
-    clampCam();
+    if (w.k === 'room' && w.running && S !== 'paused' && !w.finished)
+        w.time += dt;
     toastT -= dt;
     if (toastT <= 0)
         $('toast').textContent = '';
@@ -811,9 +1051,11 @@ function update(dt) {
 function loop(t) {
     const dt = Math.min(.05, (t - last) / 1000);
     last = t;
+    now = t;
     if (S !== 'menu' && world) {
         update(dt);
-        scene(cx, Z, world, cam.x, cam.y, viewW(), viewH(), t);
+        render(world, eye, fwd, world.tg);
+        drawOverlay();
         drawMini();
         if ((hudT += dt) > .1) {
             hudT = 0;
@@ -842,14 +1084,25 @@ addEventListener('keydown', e => {
         bagSel = n - 1;
 });
 addEventListener('keyup', e => { K[e.code] = false; });
-addEventListener('blur', () => { K = {}; if (S === 'play') togglePause(); });
+addEventListener('blur', () => { K = {}; });
 addEventListener('resize', resize);
+addEventListener('mousemove', e => {
+    if (locked && S === 'play' && world) {
+        world.p.yaw += e.movementX * .0025;
+        world.p.pitch = Math.max(-1.2, Math.min(1.2, world.p.pitch - e.movementY * .0025));
+    }
+});
+document.addEventListener('pointerlockchange', () => {
+    locked = document.pointerLockElement === cv;
+    if (!locked && S === 'play' && world)
+        togglePause();
+});
+cv.addEventListener('click', () => { if (S === 'play') lock(); });
 
 /* ---------- Buttons ---------- */
 const click = (id, fn) => $(id).addEventListener('click', fn);
 click('start-btn', () => {
     ac();
-    music();
     enterHub();
     if (!V.met)
         talk(COACH, 'COACH VOLT', '🧑‍🏫', () => { V.met = true; save(); closeUI(); });
@@ -868,9 +1121,22 @@ click('exit-confirm-btn', () => {
     showScreen('goodbye');
 });
 document.querySelectorAll('.back-menu').forEach(b => b.addEventListener('click', () => showScreen('menu')));
-click('pause-btn', togglePause);
+click('pause-btn', () => { if (S === 'play') togglePause(); });
 click('resume-btn', togglePause);
 click('pause-menu-btn', toMenu);
+click('power-btn', () => {
+    if (S === 'play' && world.k === 'room') {
+        $('power-msg').textContent = 'Spend stars to get help. The timer keeps running!';
+        $('power-info').innerHTML = '';
+        renderPower();
+        openUI('power');
+    }
+    else if (S === 'play')
+        toast('Power-ups work inside a laboratory.');
+});
+click('hint-btn', buyHint);
+click('reveal-btn', buyReveal);
+click('power-back', closeUI);
 click('talk-prev', () => { talkI--; renderTalk(); });
 click('talk-next', () => {
     if (talkI < talkL.length - 1) {
@@ -887,7 +1153,8 @@ click('res-hub', enterHub);
 click('reset-btn', () => {
     if (confirm('Erase all progress?')) {
         V.prog = { wood: 0, weld: 0, elec: 0, proj: 0 };
-        V.xp = 0;
+        V.best = { wood: [], weld: [], elec: [], proj: [] };
+        V.stars = 0;
         V.met = false;
         save();
     }
@@ -901,7 +1168,7 @@ $('sfx-volume').value = V.sfx * 100;
 $('music-volume').value = V.mus * 100;
 $('music-on').checked = V.on;
 $('sfx-volume').addEventListener('input', e => { ac(); V.sfx = e.target.value / 100; applyVol(); SFX.pick(); save(); });
-$('music-volume').addEventListener('input', e => { ac(); V.mus = e.target.value / 100; applyVol(); tone(330, .4, 'triangle', .1, MU); save(); });
+$('music-volume').addEventListener('input', e => { ac(); V.mus = e.target.value / 100; applyVol(); tone(523, 1.2, 'sine', .08, MU); save(); });
 $('music-on').addEventListener('change', e => { V.on = e.target.checked; applyVol(); save(); });
 
 /* ---------- Start ---------- */
