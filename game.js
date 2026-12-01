@@ -83,16 +83,26 @@ const C = {
         Lv('Build a Birdhouse', 'bird', 'Build and paint a birdhouse that holds the exit key.', [['Read the plan.', 'plan'], ['Measure the pieces.', 'tape'], ['Cut the pieces.', 'saw'], ['Drill the entry hole.', 'drill'], ['Screw it together.', 'driver'], ['Paint it.', 'paint']], ['grinder', 'etape']),
         Lv('Build a Bookshelf', 'shelf', 'Build a straight bookshelf to reveal the hidden door.', [['Read the plan.', 'plan'], ['Measure the shelves.', 'tape'], ['Cut the boards.', 'saw'], ['Check the corners.', 'square'], ['Screw it together.', 'driver'], ['Check it is level.', 'level']], ['helmet', 'hammer']),
         Lv('Metal and Wood Gate', 'gate', 'Fabricate a gate that combines metal and wood.', [['Read the plan.', 'plan'], ['Measure everything.', 'tape'], ['Cut the wood slats.', 'saw'], ['Protect your eyes.', 'helmet'], ['Weld the frame.', 'welder'], ['Paint the gate.', 'paint']], ['meter', 'glue', 'ext']),
-        Lv('Full Project: Workbench', 'table', 'Plan and build a complete workbench to reach the final exit.', [['Read the plan.', 'plan'], ['Cut the lumber.', 'saw'], ['Check the corners.', 'square'], ['Drill pilot holes.', 'drill'], ['Drive the screws.', 'driver'], ['Check it is level.', 'level'], ['Sand it smooth.', 'sand']], ['hammer', 'tape', 'clamp'])] }
+        Lv('Independent Project', 'table', 'Choose your own project, plan it and build it to reach the final exit.', [['Read the plan.', 'plan'], ['Cut the lumber.', 'saw'], ['Check the corners.', 'square'], ['Drill pilot holes.', 'drill'], ['Drive the screws.', 'driver'], ['Check it is level.', 'level'], ['Sand it smooth.', 'sand']], ['hammer', 'tape', 'clamp'])] }
 };
 ORDER.forEach((id, ci) => C[id].L.forEach((l, i) => l.t = (ci + 1) + '.' + (i + 1) + ' ' + l.t));
 
+/* Level 4.6 is an independent project: the player chooses what to build. */
+const CAP = [
+    { name: 'Workbench', g: 'table', st: [['Read the plan.', 'plan'], ['Cut the lumber.', 'saw'], ['Check the corners.', 'square'], ['Drill pilot holes.', 'drill'], ['Drive the screws.', 'driver'], ['Check it is level.', 'level'], ['Sand it smooth.', 'sand']], x: ['hammer', 'tape', 'clamp'] },
+    { name: 'Stool', g: 'chair', st: [['Read the plan.', 'plan'], ['Measure the legs.', 'tape'], ['Cut the pieces.', 'saw'], ['Drill pilot holes.', 'drill'], ['Drive the screws.', 'driver'], ['Sand it smooth.', 'sand']], x: ['hammer', 'paint'] },
+    { name: 'Wall Shelf', g: 'shelf', st: [['Read the plan.', 'plan'], ['Measure the boards.', 'tape'], ['Cut the boards.', 'saw'], ['Check it is level.', 'level'], ['Screw it to the wall.', 'driver'], ['Paint it.', 'paint']], x: ['chisel', 'glue', 'hammer'] },
+    { name: 'Toolbox', g: 'toolbox', st: [['Read the plan.', 'plan'], ['Measure the boards.', 'tape'], ['Mark the cuts.', 'pencil'], ['Cut the boards.', 'saw'], ['Nail them together.', 'hammer'], ['Sand the edges.', 'sand']], x: ['drill', 'level'] }
+];
+C.proj.L[5].cap = true;
+const applyOpt = (L, i) => Object.assign(L, { g: CAP[i].g, st: CAP[i].st, x: CAP[i].x, s: 'You chose the ' + CAP[i].name + '. Plan it, gather your own tools and build it.', pick: i });
+
 /* ---------- Laboratories ---------- */
 const LAB = {
-    wood: { name: 'Carpentry Laboratory', floor: '#9a7448', pat: 1, wall: '#e0c89c', blk: '#a8783a', fc: ['#7a4a24', '#8a5a2b', '#6a3b1a', '#a8783a'] },
-    weld: { name: 'Welding Laboratory', floor: '#7a8086', pat: 2, wall: '#aab2b8', blk: '#8a9096', fc: ['#5f6b78', '#4a5560', '#8a2a22', '#6a6f75'] },
-    elec: { name: 'Electrical Installation Laboratory', floor: '#c4ced6', pat: 2, wall: '#d6e4ee', blk: '#ff4040', fc: ['#aab6c2', '#8795a3', '#5f7f9a', '#cfd6dc'] },
-    proj: { name: 'Project Making Studio', floor: '#a88358', pat: 1, wall: '#e8d5ae', blk: '#F9B642', fc: ['#7a4a24', '#5f6b78', '#2f7d55', '#b02a22'] }
+    wood: { name: 'Carpentry Laboratory', floor: '#f2c183', pat: 1, wall: '#fff0cf', blk: '#f2a65a', fc: ['#f29f5c', '#ffbe6b', '#e8895a', '#7fcf9a'] },
+    weld: { name: 'Welding Laboratory', floor: '#cfdbe8', pat: 2, wall: '#ffe3cf', blk: '#9fb4cc', fc: ['#6fa8e8', '#8fc4f0', '#ff7b6b', '#ffc247'] },
+    elec: { name: 'Electrical Installation Laboratory', floor: '#eef6fc', pat: 2, wall: '#d3efff', blk: '#ff5a5f', fc: ['#9fd0f5', '#7ab8f0', '#5fd0c4', '#ffd76a'] },
+    proj: { name: 'Project Making Studio', floor: '#f5cb94', pat: 1, wall: '#e2f7e4', blk: '#ffc53d', fc: ['#ffab5e', '#78a9f5', '#4fcf95', '#ff7d7d'] }
 };
 /* Furniture: [width, height, depth, name] */
 const FD = { cabinet: [.9, 1.9, .55, 'cabinet'], crate: [.9, .8, .9, 'crate'], locker: [.6, 1.9, .6, 'locker'], chest: [1.1, .6, .6, 'chest'], desk: [1.3, .85, .7, 'desk'], shelf: [1.4, 1.6, .45, 'shelf'], toolbox: [.8, .5, .45, 'toolbox'], drum: [.7, .95, .7, 'barrel'] };
@@ -104,17 +114,21 @@ const COACH = [
     'The four doors lead to laboratories. Start with Woodworking. Finish all 6 levels to unlock Welding, Electrical Installations and Project Making.',
     'In each lab, explore and search the furniture with E. Tools are hidden inside. Each tool card teaches you what it is for.',
     'Use the tools in the right order at the workbench or exit door to complete the mission and escape.',
-    'Finish fast to earn stars: under 1:30 gives 3, 2:30 gives 2 and 3:30 gives 1. Spend them on a Hint (1) or a Reveal (5). Good luck!'
+    'Finish fast to earn stars: under 1:30 gives 3, 2:30 gives 2 and 3:30 gives 1. Spend them on a Hint (1) or a Reveal (5).',
+    'First, a quick practice mission: search the green-labelled supply cabinet by the chalkboard for a tool, then bring it back to me. Good luck!'
 ];
 
 /* ---------- Save data ---------- */
-let V = { prog: { wood: 0, weld: 0, elec: 0, proj: 0 }, best: { wood: [], weld: [], elec: [], proj: [] }, stars: 0, sfx: .6, mus: .35, on: true, met: false };
+let V = { prog: { wood: 0, weld: 0, elec: 0, proj: 0 }, best: { wood: [], weld: [], elec: [], proj: [] }, stars: 0, xp: 0, tut: 0, ck: null, sfx: .6, mus: .35, on: true, met: false, found: [], sens: 40 };
 try { Object.assign(V, JSON.parse(localStorage.getItem('volts3') || '{}')); } catch (err) { }
 const save = () => { try { localStorage.setItem('volts3', JSON.stringify(V)); } catch (err) { } };
 const unlocked = id => id === 'wood' || V.prog.wood >= 6;
 const total = () => ORDER.reduce((s, id) => s + Math.min(6, V.prog[id]), 0);
 const starsFor = t => t <= 90 ? 3 : t <= 150 ? 2 : t <= 210 ? 1 : 0;
 const fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+const lvl = () => Math.floor(V.xp / 100) + 1;
+const seeded = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const shuf = a => a.map(v => [rnd(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 const starTxt = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 const ACH = [
     ['First Escape', 'Complete any level', () => total() >= 1],
@@ -237,13 +251,14 @@ function proj(x, y, z) {
 
 /* ---------- WebGL: every object is a coloured, lit box ---------- */
 const VS = 'attribute vec3 a_p,a_n;uniform mat4 u_vp;uniform vec3 u_pos,u_size;varying vec3 v_w,v_n;void main(){v_w=u_pos+a_p*u_size;v_n=a_n;gl_Position=u_vp*vec4(v_w,1.);}';
-const FS = 'precision mediump float;varying vec3 v_w,v_n;uniform vec3 u_col,u_cam,u_pl[3],u_fog;uniform float u_emit,u_pat,u_a;' +
+const FS = 'precision mediump float;varying vec3 v_w,v_n;uniform vec3 u_col,u_cam,u_pl[3],u_fog;uniform float u_emit,u_pat,u_a,u_hand;' +
     'void main(){vec3 c=u_col;' +
     'if(u_pat>.5&&v_n.y>.5){if(u_pat<1.5){float s=floor(v_w.z*1.6);c*=.92+.1*fract(s*.37);c*=1.-.25*smoothstep(.92,1.,fract(v_w.z*1.6));c*=1.-.2*smoothstep(.985,1.,fract(v_w.x*.35+s*.31));}' +
     'else{vec2 q=floor(v_w.xz);c*=mod(q.x+q.y,2.)<1.?1.:.9;vec2 f=fract(v_w.xz);c*=1.-.22*step(.94,max(f.x,f.y));}}' +
-    'vec3 n=normalize(v_n);float l=.52+.16*n.y+.2*max(dot(n,normalize(vec3(.4,.8,.3))),0.);' +
-    'for(int i=0;i<3;i++){vec3 d=u_pl[i]-v_w;float k=1./(1.+.04*dot(d,d));l+=.34*k*max(dot(n,normalize(d)),0.)+.07*k;}' +
-    'l*=mix(.72,1.,clamp(v_w.y/1.2,0.,1.));vec3 o=c*l*vec3(1.06,.98,.88)+u_emit*mix(c,vec3(1.),.4);' +
+    'vec3 n=normalize(v_n);if(u_hand>.5){gl_FragColor=vec4(c*(.8+.14*n.y+.16*max(dot(n,normalize(vec3(-.3,.6,.7))),0.))+u_emit*mix(c,vec3(1.),.4),1.);return;}' +
+    'float l=.68+.12*n.y+.16*max(dot(n,normalize(vec3(.4,.8,.3))),0.);' +
+    'for(int i=0;i<3;i++){vec3 d=u_pl[i]-v_w;float k=1./(1.+.04*dot(d,d));l+=.2*k*max(dot(n,normalize(d)),0.)+.05*k;}' +
+    'l*=mix(.88,1.,clamp(v_w.y/1.2,0.,1.));vec3 o=c*l*vec3(1.02,1.,.97)+u_emit*mix(c,vec3(1.),.4);' +
     'o=mix(o,u_fog,clamp((length(v_w-u_cam)-14.)/24.,0.,.55));gl_FragColor=vec4(o,u_a);}';
 const U = {};
 
@@ -256,7 +271,7 @@ const U = {};
     gl.bindAttribLocation(pr, 1, 'a_n');
     gl.linkProgram(pr);
     gl.useProgram(pr);
-    ['vp', 'pos', 'size', 'col', 'emit', 'pat', 'a', 'cam', 'pl', 'fog'].forEach(n => U[n] = gl.getUniformLocation(pr, 'u_' + n));
+    ['vp', 'pos', 'size', 'col', 'emit', 'pat', 'a', 'cam', 'pl', 'fog', 'hand'].forEach(n => U[n] = gl.getUniformLocation(pr, 'u_' + n));
     const d = [];
     [[0, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]].forEach(n => {
         const t = Math.abs(n[1]) === 1 ? [1, 0, 0] : [0, 1, 0], b = cross(n, t);
@@ -322,20 +337,203 @@ function render(w, e, f, tg) {
     gl.depthMask(true);
 }
 
+/* ---------- Tool weaponry: hold, switch and use your tools ---------- */
+/* Each part: [x, y, z, width, height, depth, colour, glow, tilt]. The grip is at 0,0,0. */
+const WD = '#e8a04c', ST = '#c9d6e2', DS = '#7d8da1', RD = '#ff5a5f', BL = '#3d9bff', YL = '#ffd23f', GR = '#3ecf8e', OR = '#ff8a3d', BK = '#46506b', WH = '#ffffff', PU = '#9b7bff';
+const MODEL = {
+    saw: [[0, 0, 0, .09, .14, .06, OR], [0, .13, 0, .13, .07, .05, OR], [-.02, .36, 0, .13, .4, .016, ST], [.055, .22, 0, .025, .06, .016, DS], [.055, .31, 0, .025, .05, .016, DS], [.055, .4, 0, .025, .05, .016, DS], [.055, .49, 0, .025, .05, .016, DS]],
+    tape: [[0, .1, 0, .18, .18, .09, YL], [0, .1, .05, .09, .09, .015, BK], [.16, .04, 0, .15, .035, .05, WH], [.24, .04, 0, .02, .07, .06, RD]],
+    hammer: [[0, .12, 0, .055, .38, .055, WD], [0, -.01, 0, .07, .13, .07, RD], [0, .34, 0, .09, .09, .2, DS], [0, .34, -.125, .1, .1, .06, ST], [0, .365, .13, .06, .04, .08, ST], [0, .32, .165, .05, .035, .05, ST]],
+    pencil: [[0, .17, 0, .06, .4, .035, YL], [0, .39, 0, .045, .05, .028, WD], [0, .43, 0, .018, .035, .018, BK], [0, -.05, 0, .065, .05, .04, RD]],
+    square: [[0, .02, 0, .07, .2, .07, WD], [0, .02, .037, .03, .03, .005, YL], [0, .26, 0, .02, .3, .08, ST], [.11, .1, 0, .22, .045, .05, ST]],
+    clamp: [[0, .2, 0, .05, .42, .05, DS], [.09, .39, 0, .2, .05, .06, OR], [.09, .17, 0, .2, .05, .06, OR], [.16, .34, 0, .05, .05, .05, ST], [.16, .08, 0, .035, .14, .035, ST], [.16, 0, 0, .12, .035, .035, BK]],
+    driver: [[0, .03, 0, .09, .2, .09, RD], [0, .03, 0, .095, .035, .095, YL], [0, .24, 0, .035, .24, .035, ST], [0, .38, 0, .05, .045, .018, DS]],
+    drill: [[0, 0, .02, .08, .2, .09, BK], [0, -.11, .02, .12, .07, .13, YL], [0, .17, -.04, .14, .14, .26, YL], [0, .17, -.2, .09, .09, .07, BK], [0, .17, -.3, .025, .025, .14, ST], [0, .07, -.055, .03, .06, .03, RD]],
+    sand: [[0, .12, 0, .24, .08, .16, '#d9a25f'], [0, .18, 0, .22, .05, .14, WD], [0, .075, 0, .23, .015, .15, '#b5773c']],
+    glue: [[0, .09, 0, .15, .26, .1, WH], [0, .09, .052, .11, .12, .006, YL], [0, .26, 0, .07, .08, .07, OR], [0, .32, 0, .03, .06, .03, OR]],
+    chisel: [[0, .02, 0, .08, .2, .07, WD], [0, .13, 0, .09, .04, .08, YL], [0, .25, 0, .045, .2, .03, ST], [0, .37, 0, .065, .06, .018, WH]],
+    plane: [[0, .1, 0, .15, .08, .36, BL], [0, .19, .11, .06, .12, .06, WD], [0, .17, -.12, .07, .07, .07, WD], [0, .17, -.01, .1, .09, .025, ST, 0, .0]],
+    level: [[0, .12, 0, .46, .09, .06, YL], [0, .12, .033, .11, .045, .008, WH], [0, .12, .04, .035, .028, .008, GR, .5], [-.17, .12, .033, .045, .045, .008, BK], [.17, .12, .033, .045, .045, .008, BK]],
+    paint: [[0, .04, 0, .05, .24, .04, RD], [0, .19, 0, .14, .06, .06, ST], [0, .28, 0, .13, .12, .045, '#f3d29b'], [0, .355, 0, .13, .04, .045, BL]],
+    helmet: [[0, .18, 0, .3, .32, .16, BL], [0, .2, .085, .19, .09, .015, BK], [-.04, .22, .095, .05, .02, .006, '#9fe8ff', .7], [0, .36, 0, .24, .06, .14, YL], [0, -.01, 0, .09, .08, .08, BK]],
+    gloves: [[-.09, .14, 0, .14, .22, .07, '#f0a23c'], [-.09, .01, 0, .15, .07, .08, RD], [-.185, .13, 0, .05, .11, .05, '#f0a23c'], [.1, .18, -.03, .14, .22, .07, '#f0a23c'], [.1, .05, -.03, .15, .07, .08, RD]],
+    apron: [[0, .1, 0, .3, .34, .03, '#c9824a'], [0, .32, 0, .18, .1, .03, '#c9824a'], [-.08, .41, 0, .025, .1, .025, BK], [.08, .41, 0, .025, .1, .025, BK], [0, .06, .02, .18, .1, .012, '#a8662f']],
+    ext: [[0, .1, 0, .17, .36, .17, RD], [0, .31, 0, .08, .07, .08, DS], [0, .36, .02, .06, .035, .16, BK], [-.11, .27, -.02, .09, .035, .035, BK], [-.15, .2, -.02, .035, .16, .035, BK], [0, .12, .09, .11, .1, .006, WH]],
+    grinder: [[0, .06, 0, .1, .28, .1, GR], [0, .23, 0, .13, .1, .13, DS], [0, .31, -.03, .28, .035, .28, ST], [0, .335, -.03, .08, .025, .08, OR], [-.12, .22, 0, .12, .045, .045, BK]],
+    welder: [[0, .02, 0, .08, .2, .08, BK], [0, .14, 0, .1, .06, .1, OR], [0, .22, 0, .04, .12, .04, DS], [0, .37, 0, .018, .2, .018, ST], [0, .48, 0, .035, .035, .035, '#bff4ff', 1]],
+    chip: [[0, .12, 0, .04, .38, .04, ST], [0, -.01, 0, .065, .13, .065, BL], [0, .33, 0, .07, .07, .16, DS], [0, .33, -.12, .04, .04, .09, ST], [0, .33, .11, .075, .02, .07, ST]],
+    brush: [[0, .02, 0, .05, .2, .05, WD], [0, .2, 0, .06, .18, .05, WD], [0, .22, -.055, .055, .17, .06, DS], [0, .22, -.095, .045, .15, .02, ST]],
+    meter: [[0, .13, 0, .22, .32, .08, YL], [0, .21, .043, .16, .1, .008, '#bdf5d0', .5], [0, .07, .045, .07, .07, .015, BK], [-.07, -.05, .02, .02, .1, .02, RD], [.07, -.05, .02, .02, .1, .02, BK]],
+    lock: [[0, .1, 0, .18, .16, .07, RD], [-.055, .23, 0, .03, .11, .03, ST], [.055, .23, 0, .03, .11, .03, ST], [0, .285, 0, .14, .03, .03, ST], [.07, -.06, .02, .12, .18, .015, YL], [.07, -.06, .03, .08, .03, .006, BK]],
+    igloves: [[-.09, .14, 0, .13, .22, .06, RD], [-.09, 0, 0, .14, .09, .07, YL], [-.18, .13, 0, .05, .11, .045, RD], [.1, .18, -.03, .13, .22, .06, RD], [.1, .04, -.03, .14, .09, .07, YL]],
+    cutter: [[-.055, .03, 0, .045, .24, .05, RD, 0, -.22], [.055, .03, 0, .045, .24, .05, RD, 0, .22], [0, .17, 0, .09, .07, .045, DS], [-.027, .26, 0, .035, .13, .03, ST, 0, .18], [.027, .26, 0, .035, .13, .03, ST, 0, -.18]],
+    stripper: [[-.065, .03, 0, .045, .24, .05, YL, 0, -.26], [.065, .03, 0, .045, .24, .05, YL, 0, .26], [0, .18, 0, .1, .08, .04, BK], [-.032, .28, 0, .045, .14, .025, DS], [.032, .28, 0, .045, .14, .025, DS], [0, .28, .016, .11, .02, .006, OR]],
+    pliers: [[-.055, .03, 0, .045, .24, .05, BL, 0, -.22], [.055, .03, 0, .045, .24, .05, BL, 0, .22], [0, .17, 0, .09, .07, .05, DS], [-.025, .28, 0, .028, .17, .035, ST], [.025, .28, 0, .028, .17, .035, ST]],
+    etape: [[0, .21, 0, .2, .055, .05, BK], [0, .05, 0, .2, .055, .05, BK], [-.075, .13, 0, .055, .12, .05, BK], [.075, .13, 0, .055, .12, .05, BK], [.13, .06, 0, .09, .045, .012, BK]],
+    bulb: [[0, .02, 0, .08, .1, .08, DS], [0, .04, 0, .09, .015, .09, ST], [0, .16, 0, .17, .18, .17, '#ffe066', .3], [0, .27, 0, .11, .05, .11, '#fff09a', .3]],
+    jbox: [[0, .11, 0, .25, .25, .1, '#9fd4ff'], [0, .11, .055, .19, .19, .012, BL], [-.07, .18, .065, .025, .025, .008, WH], [.07, .04, .065, .025, .025, .008, WH], [.15, .11, 0, .06, .07, .07, DS]],
+    breaker: [[0, .13, 0, .15, .32, .1, WH], [0, .14, .055, .08, .14, .012, BK], [0, .18, .08, .06, .06, .05, GR], [0, .27, .053, .1, .025, .008, RD], [0, 0, .053, .1, .025, .008, BL]],
+    conduit: [[0, .18, 0, .08, .52, .08, ST], [0, .01, 0, .1, .05, .1, BL], [0, .3, 0, .1, .05, .1, BL], [.07, .45, 0, .2, .08, .08, ST]],
+    plan: [[0, .16, 0, .34, .27, .015, BL], [0, .16, .01, .27, .012, .004, WH], [-.05, .22, .01, .012, .12, .004, WH], [.06, .1, .01, .14, .012, .004, WH], [.08, .22, .01, .08, .06, .004, WH], [-.19, .16, 0, .045, .3, .045, WH], [.19, .16, 0, .045, .3, .045, WH]]
+};
+/* How each tool moves when used. */
+const MOVE = { hammer: 'swing', chip: 'swing', chisel: 'swing', saw: 'slide', sand: 'slide', plane: 'slide', brush: 'slide', pencil: 'slide', paint: 'sweep', driver: 'twist', drill: 'buzz', grinder: 'buzz', welder: 'buzz', ext: 'buzz', cutter: 'snip', stripper: 'snip', pliers: 'snip', clamp: 'twist' };
+/* Particles thrown out while a tool is used: [colour, start x, start y, start z] */
+const FX = { welder: ['#ffe066', 0, .48, 0], grinder: ['#ffb02e', .1, .33, -.15], saw: ['#e8b56a', .07, .4, 0], drill: ['#e8b56a', 0, .17, -.36], sand: ['#e8b56a', 0, .07, 0], plane: ['#e8b56a', 0, .2, 0], ext: ['#ffffff', -.15, .12, -.04], paint: ['#3d9bff', 0, .38, 0] };
+
+let held = true, useT = 0, drawT = 0, lastHeld = null, pick = 'hammer';
+const heldTool = () => held && bag[bagSel] || null;
+
+const trans = (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1];
+const rotX = a => [1, 0, 0, 0, 0, Math.cos(a), Math.sin(a), 0, 0, -Math.sin(a), Math.cos(a), 0, 0, 0, 0, 1];
+const rotY = a => [Math.cos(a), 0, -Math.sin(a), 0, 0, 1, 0, 0, Math.sin(a), 0, Math.cos(a), 0, 0, 0, 0, 1];
+const rotZ = a => [Math.cos(a), Math.sin(a), 0, 0, -Math.sin(a), Math.cos(a), 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+const chain = (...m) => m.reduce(mul);
+
+function drawPart(m, p) {
+    gl.uniformMatrix4fv(U.vp, false, chain(m, trans(p[0], p[1], p[2]), rotZ(p[8] || 0)));
+    drawB({ x: 0, y: 0, z: 0, sx: p[3], sy: p[4], sz: p[5], c: col(p[6]), e: p[7] || 0, p: 0, a: 1 }, 0);
+}
+
+/* Draws the held tool on top of the room, fixed to the camera. */
+function drawHand() {
+    const t = heldTool();
+    if (!t)
+        return;
+    const asp = cv.width / cv.height, u = useT > 0 ? 1 - useT : 0, s = Math.sin(u * Math.PI), wave = Math.sin(u * Math.PI * 6) * s, mv = MOVE[t] || 'poke';
+    let x = Math.min(.46, .26 * asp), y = -.3 - drawT * .5, z = -1, ax = -.15, ay = -.45, az = .22;
+    if (world.moving) {
+        x += Math.sin(world.p.bob * .5) * .018;
+        y += Math.abs(Math.cos(world.p.bob * .5)) * .018;
+    }
+    else
+        y += Math.sin(now / 600) * .006;
+    if (useT > 0) {
+        if (mv === 'swing') { ax += u < .3 ? u * 2.5 : .75 - Math.sin((u - .3) / .7 * Math.PI) * 2.2 - (u - .3) / .7 * .75; x -= s * .12; }
+        else if (mv === 'slide') { z += wave * .16; y += wave * .05; x -= s * .12; }
+        else if (mv === 'sweep') { az += wave * .6; x -= s * .15 + wave * .08; }
+        else if (mv === 'twist') { ay += u * Math.PI * 4; y += s * .08; x -= s * .12; }
+        else if (mv === 'buzz') { x += Math.sin(now / 11) * .008 * s - s * .14; y += Math.cos(now / 13) * .008 * s + s * .06; ax -= s * .35; }
+        else if (mv === 'snip') { x -= s * .14; y += s * .08; az += Math.abs(wave) * .3; }
+        else { x -= s * .14; y += s * .1; z -= s * .12; }
+    }
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.uniform1f(U.hand, 1);
+    const base = chain(persp(.9, asp, .05, 10), trans(x, y, z)), m = chain(base, rotY(ay), rotX(ax), rotZ(az));
+    MODEL[t].forEach(p => drawPart(m, p));
+    /* the hand and sleeve holding it */
+    [[0, -.01, .005, .125, .1, .13, '#f4c29a'], [-.068, .02, .02, .04, .07, .06, '#f4c29a'], [.03, -.13, .08, .11, .17, .11, '#f4c29a'], [.07, -.3, .15, .16, .24, .16, OR]].forEach(p => drawPart(m, p));
+    const f = FX[t];
+    if (f && useT > 0 && u > .1)
+        for (let i = 0; i < 14; i++) {
+            const k = (u * 3 + i * .137) % 1, a = i * 2.4;
+            drawPart(m, [f[1] + Math.cos(a) * k * .2 - (t === 'ext' ? k * .35 : 0), f[2] + Math.sin(a) * k * .16 - k * k * .1, f[3] - k * .12, .018 + (t === 'ext' ? k * .05 : 0), .018 + (t === 'ext' ? k * .05 : 0), .018, f[0], .8]);
+        }
+    gl.uniform1f(U.hand, 0);
+}
+
+function useTool() {
+    const t = heldTool();
+    if (S !== 'play' || !t || useT > 0 || world.srch)
+        return;
+    useT = 1;
+    ac();
+    const mv = MOVE[t];
+    if (mv === 'swing') setTimeout(() => tone(150, .18, 'square', .12, SG), 200);
+    else if (mv === 'buzz') for (let i = 0; i < 5; i++) setTimeout(() => tone(t === 'ext' ? 900 + rnd() * 500 : 110 + rnd() * 40, .1, t === 'ext' ? 'triangle' : 'sawtooth', .05, SG), i * 90);
+    else if (mv === 'slide' || mv === 'sweep') for (let i = 0; i < 3; i++) setTimeout(() => SFX.rustle(), i * 190);
+    else tone(620, .1, 'triangle', .09, SG);
+}
+
+function selectTool(i) {
+    if (!bag.length)
+        return;
+    bagSel = (i + bag.length) % bag.length;
+    held = true;
+    useT = 0;
+}
+
+function updateHeld(dt) {
+    const t = heldTool();
+    if (t !== lastHeld) {
+        lastHeld = t;
+        drawT = 1;
+        useT = 0;
+    }
+    drawT = Math.max(0, drawT - dt * 4);
+    useT = Math.max(0, useT - dt / (MOVE[t] === 'buzz' ? .8 : .6));
+}
+
+function updateHeldBox() {
+    const t = heldTool();
+    $('held-box').classList.toggle('hidden', !bag.length);
+    $('held-icon').textContent = t ? T[t][0] : '✋';
+    $('held-name').textContent = t ? T[t][1] : 'Hands free';
+    $('held-keys').textContent = t ? 'Click / F: use  •  Q or wheel: switch  •  X: put away' : 'Q, wheel or X: take out a tool';
+}
+
+/* ---------- Tool Armory: your tool collection ---------- */
+function collect(id) {
+    if (!V.found.includes(id))
+        V.found.push(id);
+}
+
+/* Older save files have no collection yet, so add tools from finished work. */
+function backfill() {
+    ORDER.forEach(id => C[id].L.forEach((l, i) => { if (i < V.prog[id]) l.st.forEach(s => collect(s[1])); }));
+    if (V.tut >= 2) collect('tape');
+    if (V.ck) V.ck.bag.forEach(collect);
+}
+
+function renderArmory() {
+    const ids = Object.keys(T);
+    if (!V.found.includes(pick))
+        pick = V.found[0] || null;
+    $('arm-count').textContent = V.found.length + ' / ' + ids.length + ' TOOLS COLLECTED';
+    $('arm-grid').innerHTML = ids.map(id => {
+        const has = V.found.includes(id);
+        return '<button data-a="' + id + '"' + (has ? '' : ' disabled') + (id === pick ? ' class="picked"' : '') + '><span>' + (has ? T[id][0] : '🔒') + '</span>' + (has ? T[id][1] : 'Not found') + '</button>';
+    }).join('');
+    $('arm-view').classList.toggle('hidden', !pick);
+    $('arm-name').textContent = pick ? T[pick][1] : 'Your armory is empty';
+    $('arm-desc').textContent = pick ? T[pick][2] : 'Search furniture inside the laboratories to collect tools.';
+    $('arm-use').textContent = pick ? 'Used for: ' + T[pick][3] : '';
+}
+
+/* A slowly turning 3D model of the chosen tool. */
+function drawPreview() {
+    if (!pick || !$('armory-screen').classList.contains('active'))
+        return;
+    const size = Math.min(cv.width, cv.height, 440), parts = MODEL[pick];
+    const mid = i => (Math.min(...parts.map(p => p[i] - p[i + 3] / 2)) + Math.max(...parts.map(p => p[i] + p[i + 3] / 2))) / 2;
+    const span = Math.max(...[0, 1, 2].map(i => Math.max(...parts.map(p => p[i] + p[i + 3] / 2)) - Math.min(...parts.map(p => p[i] - p[i + 3] / 2))));
+    gl.viewport(0, 0, size, size);
+    gl.clearColor(.89, .96, 1, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+    gl.uniform1f(U.hand, 1);
+    const m = chain(persp(.7, 1, .05, 10), trans(0, 0, -span * 1.9 - .15), rotX(.3), rotY(now / 900), trans(-mid(0), -mid(1), -mid(2)));
+    parts.forEach(p => drawPart(m, p));
+    gl.uniform1f(U.hand, 0);
+    $('arm-canvas').getContext('2d').drawImage(cv, 0, cv.height - size, size, size, 0, 0, 220, 220);
+}
+
 /* ---------- Building worlds ---------- */
 
 function newW(k, Wd, Dp, wall, floor, pat, lights) {
-    const w = { k, W: Wd, D: Dp, deco: [], fx: [], fur: [], solid: [], ints: [], lights, fog: col('#3a2618'), p: { x: Wd / 2, z: Dp - 3, yaw: 0, pitch: 0, vx: 0, vz: 0, bob: 0 } }, d = w.deco;
+    const w = { k, W: Wd, D: Dp, deco: [], fx: [], fur: [], solid: [], ints: [], lights, fog: col('#dff2ff'), p: { x: Wd / 2, z: Dp - 3, yaw: 0, pitch: 0, vx: 0, vz: 0, bob: 0 } }, d = w.deco;
     bx(d, Wd / 2, -.2, Dp / 2, Wd, .2, Dp, floor, 0, pat);
     bx(d, Wd / 2, 0, -.1, Wd, 3.2, .2, wall);
     bx(d, Wd / 2, 0, Dp + .1, Wd, 3.2, .2, wall);
     bx(d, -.1, 0, Dp / 2, .2, 3.2, Dp, wall);
     bx(d, Wd + .1, 0, Dp / 2, .2, 3.2, Dp, wall);
-    bx(d, Wd / 2, 3.2, Dp / 2, Wd, .2, Dp, '#f3e8d2');
-    bx(d, Wd / 2, 0, .06, Wd, .14, .12, '#5a3a22');
-    bx(d, Wd / 2, 0, Dp - .06, Wd, .14, .12, '#5a3a22');
-    bx(d, .06, 0, Dp / 2, .12, .14, Dp, '#5a3a22');
-    bx(d, Wd - .06, 0, Dp / 2, .12, .14, Dp, '#5a3a22');
+    bx(d, Wd / 2, 3.2, Dp / 2, Wd, .2, Dp, '#ffffff', .22);
+    bx(d, Wd / 2, 0, .06, Wd, .14, .12, '#ff9f68');
+    bx(d, Wd / 2, 0, Dp - .06, Wd, .14, .12, '#ff9f68');
+    bx(d, .06, 0, Dp / 2, .12, .14, Dp, '#ff9f68');
+    bx(d, Wd - .06, 0, Dp / 2, .12, .14, Dp, '#ff9f68');
     lights.forEach(l => bx(d, l[0], 3.1, l[2], 1.4, .06, .5, '#fff3c8', .9));
     return w;
 }
@@ -344,43 +542,43 @@ const ent = (w, o, x0, x1, y0, y1, z0, z1) => { w.ints.push({ ...o, x0, x1, y0, 
 
 function windows(w, xs) {
     xs.forEach(x => {
-        bx(w.deco, x, 1.05, .1, 2.2, 1.4, .06, '#6a4a2a');
+        bx(w.deco, x, 1.05, .1, 2.2, 1.4, .06, '#c9844a');
         bx(w.deco, x, 1.15, .14, 2, 1.2, .05, '#cfeaff', .85);
-        bx(w.deco, x, 1.15, .17, .06, 1.2, .05, '#6a4a2a');
+        bx(w.deco, x, 1.15, .17, .06, 1.2, .05, '#c9844a');
         bx(w.fx, x + .6, .02, 1.8, 2, .01, 2.6, '#fff2b0', .45, 0, .2);
     });
 }
 
 function person(list, x, z, shirt) {
-    bx(list, x - .13, 0, z, .16, .8, .2, '#33405a');
-    bx(list, x + .13, 0, z, .16, .8, .2, '#33405a');
+    bx(list, x - .13, 0, z, .16, .8, .2, '#4f6fb5');
+    bx(list, x + .13, 0, z, .16, .8, .2, '#4f6fb5');
     bx(list, x, .8, z, .5, .65, .28, shirt);
     bx(list, x - .34, .85, z, .12, .55, .16, shirt);
     bx(list, x + .34, .85, z, .12, .55, .16, shirt);
     bx(list, x, 1.47, z, .26, .27, .26, '#e0b08a');
-    bx(list, x, 1.66, z, .29, .1, .29, '#2a160c');
+    bx(list, x, 1.66, z, .29, .1, .29, '#6b3f24');
 }
 
 /* The warm classroom. */
 
 function buildHub() {
-    const w = newW('hub', 18, 12, '#ecd7b2', '#b27c48', 1, [[4, 2.8, 4], [9, 2.8, 7], [14, 2.8, 4]]), d = w.deco;
+    const w = newW('hub', 18, 12, '#ffeec9', '#f0b878', 1, [[4, 2.8, 4], [9, 2.8, 7], [14, 2.8, 4]]), d = w.deco;
     w.dr = [];
-    bx(d, 9, .95, .09, 6.3, 1.8, .12, '#6a4a2a');
-    bx(d, 9, 1.02, .13, 5.9, 1.65, .12, '#1f4a3a');
-    bx(d, 9, .9, .2, 5.9, .06, .14, '#a8783a');
-    bx(d, 8, .96, .22, .25, .04, .08, '#fff');
+    bx(d, 9, .95, .09, 6.3, 1.8, .12, '#c9844a');
+    bx(d, 9, 1.02, .13, 5.9, 1.65, .12, '#2fae83');
+    bx(d, 9, .9, .2, 5.9, .06, .14, '#f2bd6e');
+    bx(d, 8, .96, .22, .25, .04, .08, '#ffffff');
     bx(d, 9, 2.7, .08, .6, .6, .08, '#fff8e8');
     windows(w, []);
     [3, 6.5, 10].forEach(z => {
-        bx(d, 17.88, 1, z, .06, 1.4, 2.2, '#6a4a2a');
+        bx(d, 17.88, 1, z, .06, 1.4, 2.2, '#c9844a');
         bx(d, 17.84, 1.1, z, .05, 1.2, 2, '#cfeaff', .85);
         bx(w.fx, 15.8, .02, z, 3.6, .01, 2, '#fff2b0', .45, 0, .2);
     });
-    bx(w.fx, 9, .015, 6.5, 9, .01, 5.4, '#9a2a2a', 0, 0, .55);
+    bx(w.fx, 9, .015, 6.5, 9, .01, 5.4, '#ff7d9c', 0, 0, .55);
     HUBDOORS.forEach((x, i) => {
-        const id = ORDER[i], u = unlocked(id), acc = u ? ['#7a4a24', '#b53a12', '#1f6f9f', '#2f7d55'][i] : '#666', boxes = [];
-        bx(boxes, x, 0, .15, 1.5, 2.4, .3, '#3a2210');
+        const id = ORDER[i], u = unlocked(id), acc = u ? ['#e09a55', '#ff7043', '#3d9bff', '#3ecf8e'][i] : '#b8c0cc', boxes = [];
+        bx(boxes, x, 0, .15, 1.5, 2.4, .3, '#ffb547');
         bx(boxes, x, 0, .33, 1.2, 2.15, .1, acc);
         bx(boxes, x + .4, .95, .42, .1, .1, .06, u ? '#F9B642' : '#ff4040', u ? 0 : .8);
         w.dr.push({ id, boxes });
@@ -392,29 +590,34 @@ function buildHub() {
     ent(w, { k: 'npc' }, 8.6, 9.4, 0, 1.8, 1.5, 2.1);
     sol(w, 8.6, 9.4, 1.5, 2.1);
     [3.6, 7, 10.4, 13.8].forEach(x => [5.6, 7.6, 9.6].forEach(z => {
-        bx(d, x, .72, z, 1.1, .06, .6, '#c8a064');
-        [[-.5, -.25], [.5, -.25], [-.5, .25], [.5, .25]].forEach(o => bx(d, x + o[0], 0, z + o[1], .06, .72, .06, '#555'));
-        bx(d, x, .43, z + .7, .46, .05, .46, '#2f7d9a');
-        bx(d, x, .45, z + .93, .46, .45, .05, '#2f7d9a');
-        [[-.2, .2], [.2, .2], [-.2, 1], [.2, 1]].forEach(o => bx(d, x + o[0], 0, z + o[1] - .05, .04, .43, .04, '#555'));
+        bx(d, x, .72, z, 1.1, .06, .6, '#ffdc9c');
+        [[-.5, -.25], [.5, -.25], [-.5, .25], [.5, .25]].forEach(o => bx(d, x + o[0], 0, z + o[1], .06, .72, .06, '#8fa0b8'));
+        bx(d, x, .43, z + .7, .46, .05, .46, '#35c3dd');
+        bx(d, x, .45, z + .93, .46, .45, .05, '#35c3dd');
+        [[-.2, .2], [.2, .2], [-.2, 1], [.2, 1]].forEach(o => bx(d, x + o[0], 0, z + o[1] - .05, .04, .43, .04, '#8fa0b8'));
         sol(w, x - .55, x + .55, z - .3, z + .3);
     }));
     [4, 8.5].forEach(z => {
-        bx(d, .3, 0, z, .5, 2.3, 3, '#6a3b1a');
+        bx(d, .3, 0, z, .5, 2.3, 3, '#d98a4a');
         for (let r = 0; r < 4; r++) {
-            bx(d, .3, .35 + r * .55, z, .52, .04, 3, '#8a5a2b');
+            bx(d, .3, .35 + r * .55, z, .52, .04, 3, '#eaa45c');
             for (let b = 0; b < 9; b++)
-                bx(d, .56, .4 + r * .55, z - 1.3 + b * .3, .06, .42, .2, ['#b53a12', '#1f6f9f', '#2f7d55', '#F9B642', '#8a3a8a'][(b + r) % 5]);
+                bx(d, .56, .4 + r * .55, z - 1.3 + b * .3, .06, .42, .2, ['#ff7043', '#3d9bff', '#3ecf8e', '#F9B642', '#b57bff'][(b + r) % 5]);
         }
         sol(w, 0, .6, z - 1.5, z + 1.5);
     });
     [[1, 1.2], [17, 1.2], [1, 11], [17, 11], [17, 8.5]].forEach(o => {
-        bx(d, o[0], 0, o[1], .5, .45, .5, '#a0522d');
-        bx(d, o[0], .45, o[1], .7, .8, .7, '#2f7d55');
-        bx(d, o[0], 1.1, o[1], .5, .5, .5, '#3d9b6c');
+        bx(d, o[0], 0, o[1], .5, .45, .5, '#ff8f6b');
+        bx(d, o[0], .45, o[1], .7, .8, .7, '#3ecf8e');
+        bx(d, o[0], 1.1, o[1], .5, .5, .5, '#6fe3a8');
         sol(w, o[0] - .35, o[0] + .35, o[1] - .35, o[1] + .35);
     });
-    [[1.2, 1.9, '#F9B642'], [1.2, 5.5, '#1f6f9f'], [16.6, 1.8, '#E24B16']].forEach(o => bx(d, o[0] < 2 ? .08 : 17.92, 1.3, o[1], .05, .9, .7, o[2]));
+    [[1.2, 1.9, '#F9B642'], [1.2, 5.5, '#3d9bff'], [16.6, 1.8, '#E24B16']].forEach(o => bx(d, o[0] < 2 ? .08 : 17.92, 1.3, o[1], .05, .9, .7, o[2]));
+    const cab = addF(w, 'cabinet', 11.4, 1, 0, '#eaa45c');
+    if (V.tut >= 2)
+        cab.done = true;
+    else
+        cab.tool = 'tape';
     w.p.x = 9;
     w.p.z = 9.2;
     w.p.yaw = 0;
@@ -427,10 +630,10 @@ function addF(w, k, x, z, face, color) {
     const dm = FD[k], sx = face > 1 ? dm[2] : dm[0], sz = face > 1 ? dm[0] : dm[2], o = [[0, 1], [0, -1], [1, 0], [-1, 0]][face], r = [[1, 0], [-1, 0], [0, -1], [0, 1]][face];
     const f = { k, x, z, tool: null, done: false, boxes: [], w: dm[0], d: dm[2], x0: x - sx / 2, x1: x + sx / 2, z0: z - sz / 2, z1: z + sz / 2, h: dm[1] };
     const part = (lx, y0, lz, a, b, c, cl, e = 0) => bx(f.boxes, x + r[0] * lx + o[0] * lz, y0, z + r[1] * lx + o[1] * lz, face > 1 ? c : a, b, face > 1 ? a : c, cl, e);
-    const [W0, H0, D0] = dm, dk = '#1a0d09', gold = '#F9B642';
+    const [W0, H0, D0] = dm, dk = '#9a5f38', gold = '#F9B642';
     part(0, 0, 0, W0, H0, D0, color);
     part(0, H0 - .04, 0, W0 + .04, .05, D0 + .04, '#ffffff', .0);
-    f.boxes[f.boxes.length - 1].c = col('#d8c4a0');
+    f.boxes[f.boxes.length - 1].c = col('#fff0d0');
     if (k === 'cabinet' || k === 'locker') {
         part(0, .15, D0 / 2 + .01, .02, H0 - .3, .02, dk);
         part(-.1, H0 * .5, D0 / 2 + .02, .04, .14, .04, gold);
@@ -448,7 +651,7 @@ function addF(w, k, x, z, face, color) {
         part(0, H0 * .55, D0 / 2 + .02, .12, .14, .04, gold);
     }
     else if (k === 'desk') {
-        part(0, H0 - .08, 0, W0 + .08, .08, D0 + .08, '#c8a064');
+        part(0, H0 - .08, 0, W0 + .08, .08, D0 + .08, '#ffdc9c');
         part(-.3, .08, D0 / 2 + .01, .5, .3, .02, dk);
         part(.3, .08, D0 / 2 + .01, .5, .3, .02, dk);
         part(-.3, .2, D0 / 2 + .02, .08, .04, .03, gold);
@@ -456,12 +659,12 @@ function addF(w, k, x, z, face, color) {
     }
     else if (k === 'shelf')
         for (let i = 1; i < 4; i++) {
-            part(0, i * H0 / 4, D0 / 2 + .01, W0 - .06, .04, .02, '#d8c4a0');
-            part(-.3, i * H0 / 4 + .04, D0 / 2 + .02, .22, .22, .04, ['#b4863c', '#4a6a8a', '#b53a12'][i - 1]);
-            part(.25, i * H0 / 4 + .04, D0 / 2 + .02, .3, .16, .04, ['#4a6a8a', '#2f7d55', '#F9B642'][i - 1]);
+            part(0, i * H0 / 4, D0 / 2 + .01, W0 - .06, .04, .02, '#fff0d0');
+            part(-.3, i * H0 / 4 + .04, D0 / 2 + .02, .22, .22, .04, ['#ffc857', '#5aa9f0', '#ff7043'][i - 1]);
+            part(.25, i * H0 / 4 + .04, D0 / 2 + .02, .3, .16, .04, ['#5aa9f0', '#3ecf8e', '#F9B642'][i - 1]);
         }
     else if (k === 'toolbox') {
-        part(0, H0, 0, .4, .06, .06, '#222');
+        part(0, H0, 0, .4, .06, .06, '#4b5877');
         part(0, H0 * .55, D0 / 2 + .02, .1, .1, .03, gold);
     }
     f.mark = { x, y: f.h + .25, z, sx: .16, sy: .16, sz: .16, c: col('#4cd08a'), e: .9, p: 0, a: 1 };
@@ -481,60 +684,60 @@ function bench(w, x, z, topC, bodyC) {
 const DEC = {
     wood: w => {
         const d = w.deco;
-        bx(d, .08, .35, 6, .05, 1.8, 7, '#b88a54');
+        bx(d, .08, .35, 6, .05, 1.8, 7, '#9fdcff');
         for (let i = 0; i < 14; i++)
-            bx(d, .14, .6 + (i % 3) * .5, 1.6 + (i / 3 | 0) * 1.1, .04, .32, .12, ['#555', '#8a4a2a', '#c8c8c8'][i % 3]);
-        bench(w, 5, 11, '#c89a5a', '#6a4a2a');
-        bench(w, 9.5, 11, '#c89a5a', '#6a4a2a');
-        bx(d, 5.9, .95, 10.8, .22, .2, .26, '#444');
+            bx(d, .14, .6 + (i % 3) * .5, 1.6 + (i / 3 | 0) * 1.1, .04, .32, .12, ['#8fa0b8', '#e08a55', '#c8c8c8'][i % 3]);
+        bench(w, 5, 11, '#ffd592', '#c9844a');
+        bench(w, 9.5, 11, '#ffd592', '#c9844a');
+        bx(d, 5.9, .95, 10.8, .22, .2, .26, '#7d8da6');
         for (let t = 0; t < 4; t++)
             for (let i = 0; i < 4; i++)
-                bx(d, 12.4 + i * .0, .15 + t * .22, .55 + (i % 2) * .02, 4.4, .16, .2, ['#c89a5a', '#a8783a', '#d8aa6a'][(t + i) % 3]);
+                bx(d, 12.4 + i * .0, .15 + t * .22, .55 + (i % 2) * .02, 4.4, .16, .2, ['#ffd592', '#f2bd6e', '#ffe0a8'][(t + i) % 3]);
         sol(w, 10.2, 14.6, .3, .85);
         for (let i = 0; i < 6; i++)
-            bx(w.fx, 2 + rnd() * 11, .01, 2 + rnd() * 8, .9, .01, .6, '#e8d2a4', 0, 0, .35);
+            bx(w.fx, 2 + rnd() * 11, .01, 2 + rnd() * 8, .9, .01, .6, '#fff0c8', 0, 0, .35);
     },
     weld: w => {
         const d = w.deco;
         [4, 8, 12].forEach(x => {
-            bx(d, x - 1.3, 0, 11, .1, 2.2, 1.9, '#555');
-            bx(d, x + 1.3, 0, 11, .1, 2.2, 1.9, '#555');
-            bx(d, x, 0, 11.92, 2.6, 2.3, .1, '#d9631a');
-            bx(d, x, .85, 11.2, 1.7, .1, .8, '#6a6f75');
-            bx(d, x, 0, 11.2, 1.6, .85, .7, '#3a3f44');
+            bx(d, x - 1.3, 0, 11, .1, 2.2, 1.9, '#8fa0b8');
+            bx(d, x + 1.3, 0, 11, .1, 2.2, 1.9, '#8fa0b8');
+            bx(d, x, 0, 11.92, 2.6, 2.3, .1, '#ff9a3d');
+            bx(d, x, .85, 11.2, 1.7, .1, .8, '#b3c4d8');
+            bx(d, x, 0, 11.2, 1.6, .85, .7, '#8fa6c4');
             bx(d, x - .3, .95, 11.2, .08, .08, .08, '#ffb454', .9);
             bx(d, x + .3, .95, 11.4, .06, .06, .06, '#ffd37a', .9);
             sol(w, x - 1.3, x + 1.3, 10.2, 12);
         });
         [[.5, 2], [.5, 2.6], [.5, 3.2]].forEach((o, i) => {
-            bx(d, o[0], 0, o[1], .34, 1.4, .34, i % 2 ? '#2f6a8a' : '#8a2a22');
-            bx(d, o[0], 1.4, o[1], .2, .12, .2, '#222');
+            bx(d, o[0], 0, o[1], .34, 1.4, .34, i % 2 ? '#4db6e8' : '#ff6b6b');
+            bx(d, o[0], 1.4, o[1], .2, .12, .2, '#4b5877');
         });
         sol(w, .3, .7, 1.8, 3.4);
-        [3, 7, 11].forEach(x => bx(d, x, .9, .15, .22, .55, .2, '#c0392b'));
+        [3, 7, 11].forEach(x => bx(d, x, .9, .15, .22, .55, .2, '#ff5a5f'));
         for (let i = 0; i < 8; i++)
-            bx(w.fx, 3.5 + i * 1.3, .01, 8.9, .6, .01, .35, i % 2 ? '#F9B642' : '#222', 0, 0, .8);
-        bx(d, 13.8, 0, 2.4, .8, .35, .5, '#2a2a2a');
-        bx(d, 13.8, .35, 2.4, 1.1, .15, .4, '#3a3a3a');
+            bx(w.fx, 3.5 + i * 1.3, .01, 8.9, .6, .01, .35, i % 2 ? '#F9B642' : '#4b5877', 0, 0, .8);
+        bx(d, 13.8, 0, 2.4, .8, .35, .5, '#7d8da6');
+        bx(d, 13.8, .35, 2.4, 1.1, .15, .4, '#96a5bd');
         sol(w, 13.2, 14.5, 2.1, 2.7);
     },
     elec: w => {
         const d = w.deco;
-        bx(d, .14, .7, 4, .22, 1.9, 2.4, '#8a9aa6');
+        bx(d, .14, .7, 4, .22, 1.9, 2.4, '#b9d4ea');
         for (let r = 0; r < 4; r++)
             for (let c = 0; c < 6; c++)
-                bx(d, .28, 1.0 + r * .38, 3.1 + c * .36, .06, .22, .2, '#222', 0), bx(d, .32, 1.05 + r * .38, 3.1 + c * .36, .04, .1, .1, c % 2 ? '#4cd08a' : '#ff6b6b', .8);
+                bx(d, .28, 1.0 + r * .38, 3.1 + c * .36, .06, .22, .2, '#4b5877', 0), bx(d, .32, 1.05 + r * .38, 3.1 + c * .36, .04, .1, .1, c % 2 ? '#4cd08a' : '#ff6b6b', .8);
         sol(w, 0, .5, 2.7, 5.4);
         [5.5, 10].forEach(x => {
-            bench(w, x, 11, '#dfe6ea', '#5f7f9a');
-            bx(d, x, .92, 11.2, 1.6, .08, .5, '#2b7a55');
+            bench(w, x, 11, '#dfe6ea', '#6fb7e8');
+            bx(d, x, .92, 11.2, 1.6, .08, .5, '#3ecf8e');
             for (let i = 0; i < 6; i++)
                 bx(d, x - .65 + i * .26, 1, 11.2, .08, .06, .08, i % 2 ? '#ff6b6b' : '#4cd08a', .9);
         });
         [[13.6, 2.2], [14.9, 3.2]].forEach(o => {
-            bx(d, o[0], 0, o[1], .9, .15, .9, '#d9631a');
-            bx(d, o[0], .15, o[1], .35, .5, .35, '#222');
-            bx(d, o[0], .65, o[1], .9, .15, .9, '#d9631a');
+            bx(d, o[0], 0, o[1], .9, .15, .9, '#ff9a3d');
+            bx(d, o[0], .15, o[1], .35, .5, .35, '#4b5877');
+            bx(d, o[0], .65, o[1], .9, .15, .9, '#ff9a3d');
             sol(w, o[0] - .45, o[0] + .45, o[1] - .45, o[1] + .45);
         });
         bx(d, 8, 2.85, 3, 14, .1, .1, '#cfd6dc');
@@ -542,15 +745,15 @@ const DEC = {
     },
     proj: w => {
         const d = w.deco;
-        bench(w, 5, 11, '#c89a5a', '#5f6b78');
-        bench(w, 9.5, 11, '#dfe6ea', '#2f7d55');
-        bx(d, .08, .9, 6, .05, 1.6, 6, '#e8d5ae');
+        bench(w, 5, 11, '#ffd592', '#7fa8d9');
+        bench(w, 9.5, 11, '#dfe6ea', '#3ecf8e');
+        bx(d, .08, .9, 6, .05, 1.6, 6, '#fff1cc');
         for (let i = 0; i < 6; i++)
-            bx(d, .13, 1.1 + (i % 2) * .6, 1.2 + i * 1, .04, .45, .6, ['#b53a12', '#1f6f9f', '#2f7d55', '#F9B642', '#8a3a8a', '#e8e8e8'][i]);
-        bx(d, 13, 0, .6, 3.4, 1.4, .8, '#7a4a24');
-        bx(d, 13, 1.4, .6, 3.5, .08, .9, '#c89a5a');
+            bx(d, .13, 1.1 + (i % 2) * .6, 1.2 + i * 1, .04, .45, .6, ['#ff7043', '#3d9bff', '#3ecf8e', '#F9B642', '#b57bff', '#e8e8e8'][i]);
+        bx(d, 13, 0, .6, 3.4, 1.4, .8, '#e09a55');
+        bx(d, 13, 1.4, .6, 3.5, .08, .9, '#ffd592');
         sol(w, 11.3, 14.7, .2, 1);
-        bx(d, .5, 0, 2.5, .34, 1.4, .34, '#2f6a8a');
+        bx(d, .5, 0, 2.5, .34, 1.4, .34, '#4db6e8');
         sol(w, .3, .7, 2.3, 2.7);
     }
 };
@@ -558,45 +761,45 @@ const DEC = {
 /* Station: workbench for build missions, or the blocked door itself. */
 
 const BLT = {
-    ladder: [[-.25, 0, 0, .06, 1.5, .06, '#a8783a'], [.25, 0, 0, .06, 1.5, .06, '#a8783a'], [0, .3, 0, .5, .05, .05, '#c89a5a'], [0, .65, 0, .5, .05, .05, '#c89a5a'], [0, 1, 0, .5, .05, .05, '#c89a5a']],
-    chair: [[0, .4, 0, .5, .06, .5, '#a8783a'], [0, .46, -.22, .5, .5, .06, '#a8783a'], [-.2, 0, -.2, .06, .4, .06, '#8a5a2b'], [.2, 0, -.2, .06, .4, .06, '#8a5a2b'], [-.2, 0, .2, .06, .4, .06, '#8a5a2b'], [.2, 0, .2, .06, .4, .06, '#8a5a2b']],
-    table: [[0, .5, 0, 1, .06, .6, '#8a5a2b'], [-.45, 0, -.25, .06, .5, .06, '#6a3b1a'], [.45, 0, -.25, .06, .5, .06, '#6a3b1a'], [-.45, 0, .25, .06, .5, .06, '#6a3b1a'], [.45, 0, .25, .06, .5, .06, '#6a3b1a']],
-    cabinet: [[0, 0, 0, .6, .9, .4, '#7a4a24'], [0, .1, .21, .02, .7, .02, '#222'], [-.08, .45, .22, .04, .1, .03, '#F9B642'], [.08, .45, .22, .04, .1, .03, '#F9B642']],
-    hinge: [[0, 0, 0, .6, .6, .06, '#8a9096'], [0, .25, .05, .14, .14, .08, '#F9B642', .6]],
-    lamp: [[0, 0, 0, .05, .5, .05, '#555'], [0, .5, 0, .3, .25, .3, '#fff3a0', 1]],
+    ladder: [[-.25, 0, 0, .06, 1.5, .06, '#f2bd6e'], [.25, 0, 0, .06, 1.5, .06, '#f2bd6e'], [0, .3, 0, .5, .05, .05, '#ffd592'], [0, .65, 0, .5, .05, .05, '#ffd592'], [0, 1, 0, .5, .05, .05, '#ffd592']],
+    chair: [[0, .4, 0, .5, .06, .5, '#f2bd6e'], [0, .46, -.22, .5, .5, .06, '#f2bd6e'], [-.2, 0, -.2, .06, .4, .06, '#eaa45c'], [.2, 0, -.2, .06, .4, .06, '#eaa45c'], [-.2, 0, .2, .06, .4, .06, '#eaa45c'], [.2, 0, .2, .06, .4, .06, '#eaa45c']],
+    table: [[0, .5, 0, 1, .06, .6, '#eaa45c'], [-.45, 0, -.25, .06, .5, .06, '#d98a4a'], [.45, 0, -.25, .06, .5, .06, '#d98a4a'], [-.45, 0, .25, .06, .5, .06, '#d98a4a'], [.45, 0, .25, .06, .5, .06, '#d98a4a']],
+    cabinet: [[0, 0, 0, .6, .9, .4, '#e09a55'], [0, .1, .21, .02, .7, .02, '#4b5877'], [-.08, .45, .22, .04, .1, .03, '#F9B642'], [.08, .45, .22, .04, .1, .03, '#F9B642']],
+    hinge: [[0, 0, 0, .6, .6, .06, '#c2d1e0'], [0, .25, .05, .14, .14, .08, '#F9B642', .6]],
+    lamp: [[0, 0, 0, .05, .5, .05, '#8fa0b8'], [0, .5, 0, .3, .25, .3, '#fff3a0', 1]],
     switch: [[0, 0, 0, .35, .5, .06, '#e8e8e8'], [0, .2, .05, .1, .2, .05, '#4cd08a', .7]],
-    outlet: [[0, 0, 0, .4, .4, .06, '#e8e8e8'], [-.08, .15, .05, .04, .1, .03, '#222'], [.08, .15, .05, .04, .1, .03, '#222']],
-    room: [[0, 0, 0, .9, .6, .6, '#e3cfa8'], [0, .6, 0, 1, .06, .7, '#b02a22'], [0, .1, .31, .2, .3, .02, '#fff3a0', .8]],
-    toolbox: [[0, 0, 0, .6, .3, .3, '#b02a22'], [0, .3, 0, .3, .05, .05, '#222']],
-    bird: [[0, 0, 0, .4, .4, .4, '#c89a5a'], [0, .4, 0, .5, .06, .5, '#b02a22'], [0, .15, .21, .1, .1, .02, '#222']],
-    shelf: [[0, 0, 0, .7, .9, .3, '#7a4a24'], [0, .3, .02, .66, .04, .28, '#c89a5a'], [0, .6, .02, .66, .04, .28, '#c89a5a'], [-.2, .34, .05, .15, .22, .1, '#4a6a8a'], [.15, .64, .05, .2, .2, .1, '#F9B642']],
-    gate: [[-.4, 0, 0, .06, .9, .06, '#6a6f75'], [.4, 0, 0, .06, .9, .06, '#6a6f75'], [0, .84, 0, .86, .06, .06, '#6a6f75'], [0, .4, 0, .86, .06, .06, '#6a6f75'], [-.2, 0, 0, .05, .84, .05, '#a8783a'], [0, 0, 0, .05, .84, .05, '#a8783a'], [.2, 0, 0, .05, .84, .05, '#a8783a']],
-    plank: [[0, 0, 0, 1.1, .06, .3, '#c89a5a']]
+    outlet: [[0, 0, 0, .4, .4, .06, '#e8e8e8'], [-.08, .15, .05, .04, .1, .03, '#4b5877'], [.08, .15, .05, .04, .1, .03, '#4b5877']],
+    room: [[0, 0, 0, .9, .6, .6, '#fff0cc'], [0, .6, 0, 1, .06, .7, '#ff5a5f'], [0, .1, .31, .2, .3, .02, '#fff3a0', .8]],
+    toolbox: [[0, 0, 0, .6, .3, .3, '#ff5a5f'], [0, .3, 0, .3, .05, .05, '#4b5877']],
+    bird: [[0, 0, 0, .4, .4, .4, '#ffd592'], [0, .4, 0, .5, .06, .5, '#ff5a5f'], [0, .15, .21, .1, .1, .02, '#4b5877']],
+    shelf: [[0, 0, 0, .7, .9, .3, '#e09a55'], [0, .3, .02, .66, .04, .28, '#ffd592'], [0, .6, .02, .66, .04, .28, '#ffd592'], [-.2, .34, .05, .15, .22, .1, '#5aa9f0'], [.15, .64, .05, .2, .2, .1, '#F9B642']],
+    gate: [[-.4, 0, 0, .06, .9, .06, '#b3c4d8'], [.4, 0, 0, .06, .9, .06, '#b3c4d8'], [0, .84, 0, .86, .06, .06, '#b3c4d8'], [0, .4, 0, .86, .06, .06, '#b3c4d8'], [-.2, 0, 0, .05, .84, .05, '#f2bd6e'], [0, 0, 0, .05, .84, .05, '#f2bd6e'], [.2, 0, 0, .05, .84, .05, '#f2bd6e']],
+    plank: [[0, 0, 0, 1.1, .06, .3, '#ffd592']]
 };
 
 function stBoxes(w) {
     const L = C[w.id].L[w.n], th = LAB[w.id], b = [], door = L.g === 'door';
-    bx(b, 15.9, 0, 6, .25, 2.4, 1.6, '#3a2210');
+    bx(b, 15.9, 0, 6, .25, 2.4, 1.6, '#ffb547');
     if (w.finished)
         bx(b, 15.92, 0, 6, .1, 2.15, 1.2, '#fff7d0', 1);
     else {
-        bx(b, 15.82, 0, 6, .14, 2.15, 1.2, '#6a4a2a');
+        bx(b, 15.82, 0, 6, .14, 2.15, 1.2, '#c9844a');
         if (door)
             for (let i = 0; i < 3; i++)
                 bx(b, 15.68, .45 + i * .6, 6, .1, .18, 1.6, th.blk, w.id === 'elec' ? .6 : 0);
     }
     if (!door) {
-        bx(b, 12.5, .85, 6, 2.1, .1, .9, '#c89a5a');
-        bx(b, 12.5, 0, 6, 2, .85, .8, '#6a4a2a');
-        bx(b, 11.6, .95, 5.7, .2, .2, .25, '#444');
+        bx(b, 12.5, .85, 6, 2.1, .1, .9, '#ffd592');
+        bx(b, 12.5, 0, 6, 2, .85, .8, '#c9844a');
+        bx(b, 11.6, .95, 5.7, .2, .2, .25, '#7d8da6');
         if (w.finished)
             BLT[L.g].forEach(o => bx(b, 12.5 + o[0], .95 + o[1], 6 + o[2], o[3], o[4], o[5], o[6], o[7] || 0));
     }
     return b;
 }
 
-function buildLab(id, n) {
-    const L = C[id].L[n], th = LAB[id], door = L.g === 'door', ids = [...new Set([...L.st.map(s => s[1]), ...L.x])];
+function buildLab(id, n, seed = rnd() * 1e9 | 0) {
+    const rr = seeded(seed), L = C[id].L[n], th = LAB[id], door = L.g === 'door', ids = [...new Set([...L.st.map(s => s[1]), ...L.x])];
     const w = newW('room', 16, 12, th.wall, th.floor, th.pat, [[4, 2.8, 3], [8, 2.8, 9], [12, 2.8, 4]]);
     w.id = id;
     w.n = n;
@@ -606,6 +809,7 @@ function buildLab(id, n) {
     w.time = 0;
     w.reveal = false;
     w.srch = null;
+    Object.assign(w, { seed, ftl: [], ft: 0, mis: 0, stepMiss: false });
     windows(w, [3, 8, 13]);
     bx(w.deco, 8, 2.2, .1, .5, .5, .06, '#fff8e8');
     DEC[id](w);
@@ -621,27 +825,31 @@ function buildLab(id, n) {
     const tries = [];
     for (let i = 0; i < ids.length + 4; i++)
         for (let t = 0; t < 400; t++) {
-            const kk = Object.keys(FD)[rnd() * 8 | 0], m = Math.max(.5, .95 - t * .002), x = 3 + rnd() * 9.3, z = 1.3 + rnd() * 9.4, dm = FD[kk], r = Math.max(dm[0], dm[2]) / 2;
+            const kk = Object.keys(FD)[rr() * 8 | 0], m = Math.max(.5, .95 - t * .002), x = 3 + rr() * 9.3, z = 1.3 + rr() * 9.4, dm = FD[kk], r = Math.max(dm[0], dm[2]) / 2;
             if (!w.solid.some(s => x + r + m > s.x0 && x - r - m < s.x1 && z + r + m > s.z0 && z - r - m < s.z1) && Math.hypot(x - 2, z - 6) > 2) {
-                const f = addF(w, kk, x, z, rnd() * 4 | 0, th.fc[rnd() * th.fc.length | 0]);
-                bx(w.fx, x, .01, z, f.x1 - f.x0 + .4, .01, f.z1 - f.z0 + .4, '#000', 0, 0, .3);
+                const f = addF(w, kk, x, z, rr() * 4 | 0, th.fc[rr() * th.fc.length | 0]);
+                bx(w.fx, x, .01, z, f.x1 - f.x0 + .4, .01, f.z1 - f.z0 + .4, '#5a6b8c', 0, 0, .16);
                 tries.push(f);
                 break;
             }
         }
-    const order = tries.slice().sort(() => rnd() - .5);
+    const order = tries.slice().sort(() => rr() - .5);
     ids.forEach((t, i) => { if (order[i]) order[i].tool = t; });
     return w;
 }
 
 function enterHub() {
     world = buildHub();
-    bag = [];
+    bag = V.tut === 2 ? ['tape'] : [];
     bagSel = 0;
     closeUI();
 }
 
-function enterRoom(id, n) {
+function enterRoom(id, n, picked) {
+    const L0 = C[id].L[n];
+    if (L0.cap && !picked)
+        return pickProject(id, n);
+    V.ck = null;
     world = buildLab(id, n);
     bag = [];
     bagSel = 0;
@@ -651,7 +859,7 @@ function enterRoom(id, n) {
 }
 
 /* ---------- Screens ---------- */
-const OVER_GAME = ['game', 'talk', 'tool', 'ask', 'comp', 'result', 'power', 'pause'];
+const OVER_GAME = ['game', 'talk', 'tool', 'ask', 'quiz', 'comp', 'result', 'power', 'pause'];
 
 function showScreen(name) {
     document.querySelectorAll('.screen').forEach(s => {
@@ -660,11 +868,14 @@ function showScreen(name) {
     });
     $('game-screen').classList.toggle('hidden', !OVER_GAME.includes(name));
     if (name === 'menu')
-        $('menu-stats').textContent = 'LEVELS ' + total() + ' / 24  |  ' + V.stars + ' STARS';
+        $('menu-stats').textContent = 'LEVEL ' + lvl() + '  |  ' + V.xp + ' XP  |  ' + total() + ' / 24 LEVELS  |  ' + V.stars + ' STARS',
+        $('continue-btn').classList.toggle('hidden', !V.ck);
     if (name === 'progress')
         renderProgress();
     if (name === 'how')
         snapPics();
+    if (name === 'armory')
+        renderArmory();
 }
 
 function lock() { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (err) { } }
@@ -724,6 +935,8 @@ function act() {
     const t = world.tg;
     if (S !== 'play' || world.srch || !t)
         return;
+    if (t.k === 'npc' && V.tut === 2)
+        return coachDone();
     if (t.k === 'npc')
         talk(COACH, 'COACH VOLT', '🧑‍🏫', closeUI);
     else if (t.k === 'door')
@@ -743,6 +956,13 @@ function finishSearch() {
     if (f.tool) {
         bag.push(f.tool);
         bagSel = bag.length - 1;
+        held = true;
+        collect(f.tool);
+        save();
+        if (world.k === 'hub') {
+            V.tut = 2;
+            save();
+        }
         const it = T[f.tool];
         $('tool-icon').textContent = it[0];
         $('tool-name').textContent = it[1];
@@ -753,6 +973,18 @@ function finishSearch() {
     }
     else
         toast('Nothing useful here, just ' + JUNK[rnd() * JUNK.length | 0] + '.');
+}
+
+function coachDone() {
+    talk(['Well done! You found the Tape Measure. A tape measure gives exact lengths before you cut.', 'Practice complete! You earned 1 star and 20 XP. Now choose a laboratory door. Woodworking comes first.'], 'COACH VOLT', '🧑‍🏫', () => { V.tut = 3; V.stars++; V.xp += 20; bag = []; save(); closeUI(); });
+}
+
+function pickProject(id, n) {
+    $('comp-title').textContent = '📋 INDEPENDENT PROJECT';
+    $('comp-sub').textContent = 'CHOOSE YOUR PROJECT';
+    $('comp-msg').textContent = 'You decide what to build. Plan it, find your own tools in the lab and build it. You are scored on planning, accuracy, knowledge and speed.';
+    $('comp-levels').innerHTML = CAP.map((o, i) => '<button data-p="' + i + '"><span>' + G[o.g][0] + '</span>' + o.name + '</button>').join('');
+    openUI('comp');
 }
 
 function chooseComp(id) {
@@ -774,12 +1006,12 @@ function chooseComp(id) {
 
 /* Knowledge challenge: choose the right tool for each step, in order. */
 
-function ask() {
+function ask(ok) {
     const L = C[world.id].L[world.n], s = L.st[world.step], mine = [...new Set(bag)];
     $('ask-step').textContent = 'STEP ' + (world.step + 1) + ' OF ' + L.st.length + '  |  ' + G[L.g][1].toUpperCase();
     $('ask-q').textContent = s[0];
-    $('ask-fb').className = 'feedback';
-    $('ask-fb').textContent = mine.length ? 'Choose a tool from your bag.' : 'Your bag is empty. Search the furniture first!';
+    $('ask-fb').className = ok ? 'feedback good' : 'feedback';
+    $('ask-fb').textContent = ok || (mine.length ? 'Choose a tool from your bag.' : 'Your bag is empty. Search the furniture first!');
     $('ask-opts').innerHTML = mine.map(id => '<button data-t="' + id + '"><span>' + T[id][0] + '</span>' + T[id][1] + '</button>').join('');
     openUI('ask');
 }
@@ -787,32 +1019,150 @@ function ask() {
 function answer(id) {
     const L = C[world.id].L[world.n], s = L.st[world.step];
     if (id !== s[1]) {
+        world.mis++;
+        world.stepMiss = true;
         $('ask-fb').className = 'feedback bad';
         $('ask-fb').textContent = 'Not this step. The ' + T[id][1] + ' is used for: ' + T[id][3];
         SFX.bad();
         return;
     }
     SFX.good();
+    selectTool(bag.indexOf(id));
+    world.ftl.push(!world.stepMiss);
+    if (!world.stepMiss)
+        world.ft++;
+    world.stepMiss = false;
     world.step++;
-    if (world.step >= L.st.length)
-        win();
+    if (world.step >= L.st.length) {
+        world.running = false;
+        startChallenge();
+    }
     else
-        ask();
+        ask('Correct! ' + T[id][1] + ': ' + T[id][3]);
 }
 
+/* ---------- Knowledge challenge: questions and an ordering puzzle ---------- */
+
+function mcq(t, type) {
+    const it = T[t], pick = (f, why) => {
+        const seen = new Set([f(t)]), out = [{ t: f(t), ok: true }];
+        shuf(Object.keys(T)).forEach(o => { if (out.length < 4 && !seen.has(f(o))) { seen.add(f(o)); out.push({ t: f(o), ok: false, why: why(o) }); } });
+        return shuf(out);
+    };
+    return type ? { q: 'Which tool matches this description: ' + it[2], opts: pick(x => T[x][1], o => 'That is the ' + T[o][1] + ': ' + T[o][2]), expl: it[1] + ' - ' + it[2] + ' Used for: ' + it[3] }
+        : { q: 'What is the ' + it[1] + ' commonly used for?', opts: pick(x => T[x][3], o => 'That is what the ' + T[o][1] + ' is used for.'), expl: it[1] + ' - ' + it[3] };
+}
+
+function startChallenge() {
+    const L = C[world.id].L[world.n], ts = shuf([...new Set(L.st.map(s => s[1]))]), n = Math.max(2, Math.min(3, ts.length)), qs = [];
+    for (let i = 0; i < n; i++)
+        qs.push(mcq(ts[i % ts.length], i % 2));
+    if (L.st.length >= 3)
+        qs.push({ puz: true, items: shuf(L.st.map((s, i) => ({ t: s[0], i }))), next: 0 });
+    world.qz = { qs, i: 0, right: 0, tot: qs.length };
+    renderQ();
+    openUI('quiz');
+}
+
+function renderPuz() {
+    const q = world.qz.qs[world.qz.i];
+    $('quiz-opts').innerHTML = q.items.map(it => '<button data-p="' + it.i + '"' + (it.i < q.next ? ' disabled' : '') + '>' + (it.i < q.next ? (it.i + 1) + '. ' : '') + it.t + '</button>').join('');
+}
+
+function renderQ() {
+    const z = world.qz, q = z.qs[z.i];
+    $('quiz-step').textContent = 'KNOWLEDGE CHALLENGE  |  QUESTION ' + (z.i + 1) + ' OF ' + z.tot;
+    $('quiz-next').classList.add('hidden');
+    $('quiz-fb').className = 'feedback';
+    $('quiz-fb').textContent = '';
+    if (q.puz) {
+        $('quiz-q').textContent = 'PUZZLE: Tap the steps of this job in the correct order, first to last.';
+        renderPuz();
+    }
+    else {
+        $('quiz-q').textContent = q.q;
+        $('quiz-opts').innerHTML = q.opts.map((o, i) => '<button data-o="' + i + '">' + o.t + '</button>').join('');
+    }
+}
+
+function showNext() {
+    const z = world.qz;
+    $('quiz-next').textContent = z.i >= z.tot - 1 ? 'SEE RESULTS' : 'NEXT QUESTION';
+    $('quiz-next').classList.remove('hidden');
+}
+
+function answerQ(b) {
+    const z = world.qz, q = z.qs[z.i], fb = $('quiz-fb');
+    if (b.dataset.p !== undefined) {
+        if (+b.dataset.p === q.next) {
+            q.next++;
+            SFX.pick();
+            renderPuz();
+            fb.className = 'feedback good';
+            fb.textContent = 'Correct so far!';
+            if (q.next >= q.items.length) {
+                if (!q.missed)
+                    z.right++;
+                fb.textContent = q.missed ? 'Done! You found the right order in the end.' : 'Perfect! That is the correct procedure.';
+                showNext();
+            }
+        }
+        else {
+            q.missed = true;
+            SFX.bad();
+            fb.className = 'feedback bad';
+            fb.textContent = 'Not yet. Think about what must happen before this step.';
+        }
+        return;
+    }
+    const o = q.opts[+b.dataset.o];
+    if (o.ok) {
+        if (!q.missed)
+            z.right++;
+        SFX.good();
+        b.classList.add('ok');
+        document.querySelectorAll('#quiz-opts button').forEach(x => { x.disabled = true; });
+        fb.className = 'feedback good';
+        fb.textContent = 'Correct! ' + q.expl;
+        showNext();
+    }
+    else {
+        q.missed = true;
+        SFX.bad();
+        b.classList.add('bad');
+        b.disabled = true;
+        fb.className = 'feedback bad';
+        fb.textContent = 'Not quite. ' + o.why + ' Try again.';
+    }
+}
+
+/* Assessment: accuracy, knowledge score, XP, stars, achievements and (for the project) a rubric. */
+
 function win() {
-    const id = world.id, n = world.n, L = C[id].L[n], first = V.prog[id] <= n, before = earned(), t = world.time, s = starsFor(t), prev = V.best[id][n] || 0, gain = Math.max(0, s - prev);
+    const id = world.id, n = world.n, L = C[id].L[n], first = V.prog[id] <= n, before = earned(), t = world.time, s = starsFor(t), prev = V.best[id][n] || 0, gain = Math.max(0, s - prev), z = world.qz || { right: 0, tot: 0 };
+    const steps = L.st.length, ft = world.ft, acc = Math.round(ft / steps * 100), qacc = z.tot ? Math.round(z.right / z.tot * 100) : 100;
+    const xpGain = ft * 10 + (steps - ft) * 5 + z.right * 15 + 30, lvBefore = lvl(), avg = (acc + qacc) / 2;
     world.finished = true;
     world.running = false;
+    V.ck = null;
     if (first)
         V.prog[id] = n + 1;
     V.best[id][n] = Math.max(prev, s);
     V.stars += gain;
+    V.xp += xpGain;
     save();
     const fresh = earned().filter(a => !before.includes(a));
-    let html = '<p>Time: ' + fmt(t) + '  |  ' + (s ? s + ' star' + (s > 1 ? 's' : '') + ' earned' : 'No stars this time. You still passed!') + '</p>' +
-        '<p>New stars banked: +' + gain + '  |  Balance: ' + V.stars + '</p><p>' + C[id].n + ': ' + Math.min(6, V.prog[id]) + ' / 6 levels complete</p>' +
-        '<p class="hint">3 stars under 1:30, 2 under 2:30, 1 under 3:30. Replay to improve!</p>';
+    let html = '<p>Time: ' + fmt(t) + '  |  ' + (s ? s + ' star' + (s > 1 ? 's' : '') + ' earned' : 'No stars this time. You still passed!') + '  |  Stars banked: +' + gain + '</p>' +
+        '<p>Procedure: ' + ft + ' / ' + steps + ' steps right on the first try (' + acc + '%)  |  Mistakes: ' + world.mis + '</p>' +
+        '<p>Knowledge challenge: ' + z.right + ' / ' + z.tot + ' correct on the first try (' + qacc + '%)</p>' +
+        '<p>Assessment: <b>' + (avg >= 90 ? 'Excellent' : avg >= 70 ? 'Good' : 'Keep practicing') + '</b></p>' +
+        '<p>XP +' + xpGain + '  |  Total ' + V.xp + ' XP  |  Level ' + lvl() + '</p>';
+    if (L.cap) {
+        const sc = [['Planning', world.ftl[0] ? 25 : 12], ['Accuracy', Math.round(25 * ft / steps)], ['Knowledge', Math.round(25 * z.right / Math.max(1, z.tot))], ['Speed', Math.round(25 * s / 3)]], tot = sc.reduce((a, b) => a + b[1], 0);
+        html += '<p class="subtitle">PROJECT SCORE: ' + tot + ' / 100 (' + (tot >= 90 ? 'A' : tot >= 75 ? 'B' : tot >= 60 ? 'C' : 'D') + ')</p><p>' + sc.map(x => x[0] + ' ' + x[1] + '/25').join('  |  ') + '</p>';
+    }
+    if (lvl() > lvBefore)
+        html += '<p class="subtitle">LEVEL UP! YOU ARE NOW LEVEL ' + lvl() + '</p>';
     if (id === 'wood' && V.prog.wood >= 6 && first)
         html += '<p class="subtitle">UNLOCKED: WELDING, ELECTRICAL INSTALLATIONS AND PROJECT MAKING!</p>';
     fresh.forEach(a => html += '<p class="subtitle">ACHIEVEMENT: ' + a.toUpperCase() + '</p>');
@@ -823,6 +1173,33 @@ function win() {
     $('res-next').onclick = () => enterRoom(id, n + 1);
     SFX.win();
     openUI('result');
+}
+
+/* Save and continue: a level in progress can be stopped and restored later. */
+
+function checkpoint() {
+    if (!world || world.k !== 'room' || world.finished)
+        return false;
+    V.ck = { id: world.id, n: world.n, seed: world.seed, step: world.step, time: world.time, bag: bag.slice(), done: world.fur.map(f => f.done ? 1 : 0), reveal: world.reveal, pick: C[world.id].L[world.n].pick, mis: world.mis, ftl: world.ftl, ft: world.ft };
+    save();
+    return true;
+}
+
+function continueGame() {
+    const k = V.ck;
+    if (!k)
+        return;
+    ac();
+    if (k.pick !== undefined)
+        applyOpt(C[k.id].L[k.n], k.pick);
+    world = buildLab(k.id, k.n, k.seed);
+    Object.assign(world, { step: k.step, time: k.time, reveal: k.reveal, mis: k.mis, ftl: k.ftl, ft: k.ft, running: true });
+    k.done.forEach((d, i) => { if (d) world.fur[i].done = true; });
+    bag = k.bag.slice();
+    bagSel = 0;
+    closeUI();
+    if (world.step >= C[k.id].L[k.n].st.length)
+        startChallenge();
 }
 
 /* ---------- Power-ups ---------- */
@@ -865,6 +1242,7 @@ function buyReveal() {
 }
 
 function toMenu() {
+    checkpoint();
     save();
     S = 'menu';
     world = null;
@@ -875,6 +1253,7 @@ function toMenu() {
 function togglePause() {
     if (S === 'play') {
         S = 'paused';
+        if (document.exitPointerLock) document.exitPointerLock();
         showScreen('pause');
     }
     else if (S === 'paused') {
@@ -888,10 +1267,10 @@ function togglePause() {
 
 function labelsOf(w) {
     if (w.k === 'hub')
-        return [['WELCOME TO THE V.O.L.T.S. CLASSROOM', 9, 2.75, .2, '#F9B642'], ['COACH VOLT', 9, 2.05, 1.8, '#fff'],
-            ...HUBDOORS.map((x, i) => [(unlocked(ORDER[i]) ? '' : '🔒 ') + C[ORDER[i]].n.toUpperCase(), x, 2.65, .4, unlocked(ORDER[i]) ? '#F9B642' : '#999'])];
+        return [...(V.tut === 1 ? [['SUPPLY CABINET', 11.4, 2.2, 1, '#4cd08a']] : []), ['WELCOME TO THE V.O.L.T.S. CLASSROOM', 9, 2.75, .2, '#F9B642'], ['COACH VOLT', 9, 2.05, 1.8, '#ffffff'],
+            ...HUBDOORS.map((x, i) => [(unlocked(ORDER[i]) ? '' : '🔒 ') + C[ORDER[i]].n.toUpperCase(), x, 2.65, .4, unlocked(ORDER[i]) ? '#ffd23f' : '#cfd6e0'])];
     const door = C[w.id].L[w.n].g === 'door';
-    return door ? [['EXIT DOOR', 15.7, 2.65, 6, '#F9B642']] : [['WORKBENCH', 12.5, 1.9, 6, '#F9B642'], ['EXIT', 15.7, 2.65, 6, w.finished ? '#4cd08a' : '#999']];
+    return door ? [['EXIT DOOR', 15.7, 2.65, 6, '#F9B642']] : [['WORKBENCH', 12.5, 1.9, 6, '#F9B642'], ['EXIT', 15.7, 2.65, 6, w.finished ? '#4cd08a' : '#cfd6e0']];
 }
 
 function drawOverlay() {
@@ -907,21 +1286,27 @@ function drawOverlay() {
         if (!p || p[2] > 18)
             return;
         const tw = oc.measureText(l[0]).width + 14 * d;
-        oc.fillStyle = 'rgba(16,4,6,.78)';
-        oc.fillRect(p[0] - tw / 2, p[1] - 11 * d, tw, 22 * d);
         oc.fillStyle = l[4];
+        oc.strokeStyle = '#ffffff';
+        oc.lineWidth = 2 * d;
+        oc.beginPath();
+        if (oc.roundRect) oc.roundRect(p[0] - tw / 2, p[1] - 11 * d, tw, 22 * d, 11 * d);
+        else oc.rect(p[0] - tw / 2, p[1] - 11 * d, tw, 22 * d);
+        oc.fill();
+        oc.stroke();
+        oc.fillStyle = '#1f2d4d';
         oc.fillText(l[0], p[0], p[1]);
     });
     if (S !== 'play')
         return;
     const cx0 = W / 2, cy0 = H / 2;
-    oc.strokeStyle = world.tg ? '#F9B642' : 'rgba(255,255,255,.7)';
+    oc.strokeStyle = world.tg ? '#ff6b2c' : 'rgba(31,45,77,.75)';
     oc.lineWidth = 2 * d;
     oc.beginPath();
     oc.arc(cx0, cy0, (world.tg ? 9 : 4) * d, 0, 7);
     oc.stroke();
     if (world.srch) {
-        oc.strokeStyle = '#F9B642';
+        oc.strokeStyle = '#ff6b2c';
         oc.lineWidth = 5 * d;
         oc.beginPath();
         oc.arc(cx0, cy0, 18 * d, -1.57, -1.57 + 6.283 * world.srch.t);
@@ -931,10 +1316,10 @@ function drawOverlay() {
 
 function drawMini() {
     const w = world, kx = 160 / w.W, kz = 100 / w.D;
-    mc.fillStyle = w.k === 'hub' ? '#7a5030' : '#47301f';
+    mc.fillStyle = w.k === 'hub' ? '#fff0cf' : '#e8f6ff';
     mc.fillRect(0, 0, 160, 100);
     w.ints.forEach(b => {
-        mc.fillStyle = b.k === 'f' ? (b.f.done ? '#4cd08a' : '#c49a5a') : b.k === 'st' ? '#F9B642' : b.k === 'door' ? '#E24B16' : '#fff';
+        mc.fillStyle = b.k === 'f' ? (b.f.done ? '#2fbf71' : '#e8934a') : b.k === 'st' ? '#ffc11f' : b.k === 'door' ? '#2f86eb' : '#8b5cf6';
         mc.fillRect(b.x0 * kx, b.z0 * kz, Math.max(3, (b.x1 - b.x0) * kx), Math.max(3, (b.z1 - b.z0) * kz));
     });
     const p = w.p;
@@ -942,7 +1327,7 @@ function drawMini() {
     mc.beginPath();
     mc.arc(p.x * kx, p.z * kz, 4, 0, 7);
     mc.fill();
-    mc.strokeStyle = '#fff';
+    mc.strokeStyle = '#1f2d4d';
     mc.beginPath();
     mc.moveTo(p.x * kx, p.z * kz);
     mc.lineTo(p.x * kx + Math.sin(p.yaw) * 12, p.z * kz - Math.cos(p.yaw) * 12);
@@ -951,6 +1336,7 @@ function drawMini() {
 
 function updateHud() {
     $('hud-xp').textContent = V.stars;
+    $('hud-lv').textContent = 'Lv ' + lvl() + '  ' + (V.xp % 100) + '/100';
     $('bag-slots').innerHTML = bag.map((id, i) => '<div class="slot' + (i === bagSel ? ' selected' : '') + '" data-i="' + i + '"><i>' + (i + 1) + '</i>' + T[id][0] + '</div>').join('');
     $('bag-details').classList.toggle('open', bagOpen);
     const it = bag[bagSel] && T[bag[bagSel]], t = world.tg;
@@ -960,9 +1346,9 @@ function updateHud() {
         $('hud-comp').textContent = 'CLASSROOM';
         $('hud-level').textContent = '-';
         $('hud-time').textContent = '-';
-        $('mission-goal').textContent = 'Pick a laboratory';
-        $('mission-steps').textContent = 'Woodworking comes first.';
-        hint = t ? (t.k === 'npc' ? 'Press E to talk to Coach Volt' : 'Press E: ' + C[t.id].n + (unlocked(t.id) ? '' : ' (locked)')) : '';
+        $('mission-goal').textContent = ['Talk to Coach Volt', 'Practice: find a tool', 'Practice: show Coach Volt', 'Pick a laboratory'][Math.min(V.tut, 3)];
+        $('mission-steps').textContent = ['Press E on Coach Volt.', 'Search the green-labelled supply cabinet by the chalkboard.', 'Walk back to Coach Volt and press E.', 'Woodworking comes first.'][Math.min(V.tut, 3)];
+        hint = t ? (t.k === 'npc' ? 'Press E to talk to Coach Volt' : t.k === 'f' ? (t.f.done ? 'Already searched' : 'Press E to search the supply cabinet') : 'Press E: ' + C[t.id].n + (unlocked(t.id) ? '' : ' (locked)')) : '';
     }
     else {
         const L = C[world.id].L[world.n], n = world.fur.length, found = world.fur.filter(f => f.done).length;
@@ -970,16 +1356,23 @@ function updateHud() {
         $('hud-level').textContent = L.t.slice(0, 3);
         $('hud-time').textContent = fmt(world.time) + ' ' + starTxt(starsFor(world.time));
         $('mission-goal').textContent = mission(L);
-        $('mission-steps').textContent = 'Steps done: ' + world.step + ' / ' + L.st.length + '  |  Searched: ' + found + ' / ' + n;
+        const cur = world.step, ob = L.st.slice(0, cur).map(s => '✓ ' + s[0]);
+        if (cur < L.st.length)
+            ob.push('▶ ' + L.st[cur][0]);
+        if (L.st.length - cur > 1)
+            ob.push('… ' + (L.st.length - cur - 1) + ' more step' + (L.st.length - cur > 2 ? 's' : ''));
+        $('mission-steps').innerHTML = ob.join('<br>') + '<br>Searched: ' + found + ' / ' + n;
         hint = t ? (t.k === 'st' ? 'Press E to use the ' + (L.g === 'door' ? 'door' : 'workbench') : t.f.done ? 'Already searched' : 'Press E to search the ' + FD[t.f.k][3]) : '';
     }
+    updateHeldBox();
     $('hint').textContent = hint || (locked ? '' : 'Click the game to look with the mouse, or use the arrow keys');
 }
 
 function renderProgress() {
-    $('prog-xp').textContent = 'Stars banked: ' + V.stars + '  |  Levels complete: ' + total() + ' / 24';
+    $('prog-xp').textContent = 'Player level ' + lvl() + '  |  ' + V.xp + ' XP  |  Stars banked: ' + V.stars + '  |  Levels complete: ' + total() + ' / 24';
     $('prog-list').innerHTML = ORDER.map(id => '<div class="row' + (unlocked(id) ? '' : ' off') + '"><span>' + C[id].ic + '</span><b>' + C[id].n + '</b><div class="bar"><div style="width:' +
-        Math.min(6, V.prog[id]) / 6 * 100 + '%"></div></div><small>' + (unlocked(id) ? Math.min(6, V.prog[id]) + ' / 6' : 'LOCKED') + '</small></div>').join('');
+        Math.min(6, V.prog[id]) / 6 * 100 + '%"></div></div><small>' + (unlocked(id) ? Math.min(6, V.prog[id]) + ' / 6' : 'LOCKED') + '</small></div><p class="chk">' +
+        C[id].L.map((l, i) => (i < V.prog[id] ? '☑ ' : '☐ ') + l.t.slice(0, 3) + (i < V.prog[id] ? ' ' + starTxt(V.best[id][i] || 0) : '')).join('&nbsp;&nbsp; ') + '</p>').join('');
     const got = earned();
     $('ach-list').innerHTML = ACH.map(a => '<div class="row' + (got.includes(a[0]) ? ' got' : ' off') + '"><span>' + (got.includes(a[0]) ? '🏅' : '🔒') + '</span><b>' + a[0] + '</b><small>' + a[1] + '</small></div>').join('');
 }
@@ -1010,10 +1403,11 @@ function blocked(x, z) { const r = .3; return world.solid.some(s => x > s.x0 - r
 function update(dt) {
     const w = world, p = w.p;
     if (S === 'play') {
-        if (K.ArrowLeft) p.yaw -= 1.8 * dt;
-        if (K.ArrowRight) p.yaw += 1.8 * dt;
-        if (K.ArrowUp) p.pitch = Math.min(1.2, p.pitch + 1.4 * dt);
-        if (K.ArrowDown) p.pitch = Math.max(-1.2, p.pitch - 1.4 * dt);
+        const turn = (.5 + V.sens / 80) * dt;
+        if (K.ArrowLeft) p.yaw -= 1.3 * turn;
+        if (K.ArrowRight) p.yaw += 1.3 * turn;
+        if (K.ArrowUp) p.pitch = Math.min(1.2, p.pitch + turn);
+        if (K.ArrowDown) p.pitch = Math.max(-1.2, p.pitch - turn);
         const mx = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0), mz = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0), n = Math.hypot(mx, mz) || 1, sp = 3.4, k = Math.min(1, dt * 10);
         const fx = Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = Math.sin(p.yaw);
         p.vx += ((fx * mz + rx * mx) / n * sp - p.vx) * k;
@@ -1054,7 +1448,10 @@ function loop(t) {
     now = t;
     if (S !== 'menu' && world) {
         update(dt);
+        updateHeld(S === 'paused' ? 0 : dt);
         render(world, eye, fwd, world.tg);
+        if (S === 'play' || S === 'paused')
+            drawHand();
         drawOverlay();
         drawMini();
         if ((hudT += dt) > .1) {
@@ -1062,6 +1459,8 @@ function loop(t) {
             updateHud();
         }
     }
+    if (S === 'menu')
+        drawPreview();
     requestAnimationFrame(loop);
 }
 
@@ -1081,15 +1480,23 @@ addEventListener('keydown', e => {
         bagOpen = !bagOpen;
     const n = +e.code.replace('Digit', '');
     if (n >= 1 && n <= bag.length)
-        bagSel = n - 1;
+        selectTool(n - 1);
+    if (e.code === 'KeyQ')
+        selectTool(held ? bagSel + 1 : bagSel);
+    if (e.code === 'KeyX')
+        held = !held;
+    if (e.code === 'KeyF')
+        useTool();
 });
 addEventListener('keyup', e => { K[e.code] = false; });
 addEventListener('blur', () => { K = {}; });
 addEventListener('resize', resize);
 addEventListener('mousemove', e => {
     if (locked && S === 'play' && world) {
-        world.p.yaw += e.movementX * .0025;
-        world.p.pitch = Math.max(-1.2, Math.min(1.2, world.p.pitch - e.movementY * .0025));
+        /* Large jumps are capped so the view never suddenly spins. */
+        const k = V.sens * .000025, cap = v => Math.max(-100, Math.min(100, v));
+        world.p.yaw += cap(e.movementX) * k;
+        world.p.pitch = Math.max(-1.2, Math.min(1.2, world.p.pitch - cap(e.movementY) * k));
     }
 });
 document.addEventListener('pointerlockchange', () => {
@@ -1098,6 +1505,9 @@ document.addEventListener('pointerlockchange', () => {
         togglePause();
 });
 cv.addEventListener('click', () => { if (S === 'play') lock(); });
+/* The first click captures the mouse; after that, clicking uses the held tool. */
+cv.addEventListener('mousedown', e => { if (e.button === 0 && locked) useTool(); });
+cv.addEventListener('wheel', e => { if (S === 'play' && e.deltaY) selectTool(held ? bagSel + Math.sign(e.deltaY) : bagSel); }, { passive: true });
 
 /* ---------- Buttons ---------- */
 const click = (id, fn) => $(id).addEventListener('click', fn);
@@ -1105,7 +1515,7 @@ click('start-btn', () => {
     ac();
     enterHub();
     if (!V.met)
-        talk(COACH, 'COACH VOLT', '🧑‍🏫', () => { V.met = true; save(); closeUI(); });
+        talk(COACH, 'COACH VOLT', '🧑‍🏫', () => { V.met = true; if (!V.tut) V.tut = 1; save(); closeUI(); });
 });
 click('how-btn', () => showScreen('how'));
 click('progress-btn', () => showScreen('progress'));
@@ -1155,13 +1565,44 @@ click('reset-btn', () => {
         V.prog = { wood: 0, weld: 0, elec: 0, proj: 0 };
         V.best = { wood: [], weld: [], elec: [], proj: [] };
         V.stars = 0;
+        V.xp = 0;
+        V.tut = 0;
+        V.ck = null;
         V.met = false;
+        V.found = [];
         save();
     }
 });
 $('ask-opts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) answer(b.dataset.t); });
-$('comp-levels').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) enterRoom(b.dataset.id, +b.dataset.l); });
-$('bag-slots').addEventListener('click', e => { const s = e.target.closest('.slot'); if (s) { bagSel = +s.dataset.i; bagOpen = true; } });
+$('comp-levels').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled)
+        return;
+    if (b.dataset.p !== undefined) {
+        applyOpt(C.proj.L[5], +b.dataset.p);
+        enterRoom('proj', 5, true);
+    }
+    else
+        enterRoom(b.dataset.id, +b.dataset.l);
+});
+$('quiz-opts').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) answerQ(b); });
+click('quiz-next', () => {
+    world.qz.i++;
+    if (world.qz.i >= world.qz.tot)
+        win();
+    else
+        renderQ();
+});
+click('continue-btn', continueGame);
+click('save-btn', () => {
+    const lv = checkpoint();
+    save();
+    $('save-btn').textContent = lv ? 'LEVEL SAVED!' : 'PROGRESS SAVED!';
+    setTimeout(() => { $('save-btn').textContent = 'SAVE GAME'; }, 1500);
+});
+$('bag-slots').addEventListener('click', e => { const s = e.target.closest('.slot'); if (s) { selectTool(+s.dataset.i); bagOpen = true; } });
+click('armory-btn', () => showScreen('armory'));
+$('arm-grid').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) { pick = b.dataset.a; renderArmory(); } });
 
 /* ---------- Audio settings ---------- */
 $('sfx-volume').value = V.sfx * 100;
@@ -1171,7 +1612,17 @@ $('sfx-volume').addEventListener('input', e => { ac(); V.sfx = e.target.value / 
 $('music-volume').addEventListener('input', e => { ac(); V.mus = e.target.value / 100; applyVol(); tone(523, 1.2, 'sine', .08, MU); save(); });
 $('music-on').addEventListener('change', e => { V.on = e.target.checked; applyVol(); save(); });
 
+/* ---------- Look sensitivity (settings and pause menu) ---------- */
+const sensInputs = document.querySelectorAll('.sens-input');
+const showSens = () => {
+    sensInputs.forEach(i => i.value = V.sens);
+    document.querySelectorAll('.sens-value').forEach(s => s.textContent = V.sens);
+};
+sensInputs.forEach(i => i.addEventListener('input', () => { V.sens = +i.value; showSens(); save(); }));
+showSens();
+
 /* ---------- Start ---------- */
+backfill();
 showScreen('menu');
 resize();
 requestAnimationFrame(loop);
